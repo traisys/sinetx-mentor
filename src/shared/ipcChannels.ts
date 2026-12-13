@@ -1,0 +1,105 @@
+/**
+ * Single source of truth for IPC channel names. Both the main process handlers
+ * and the preload bridge use these constants, so a channel cannot exist on one
+ * side only. `tests/ipcContract.test.ts` and `scripts/verify-bundles.cjs`
+ * verify the pairing.
+ */
+export const IPC_CHANNELS = {
+  systemGet: 'system:get',
+  diagnosticsRun: 'diagnostics:run',
+  databaseState: 'database:state',
+  themeSet: 'theme:set',
+  languageSet: 'settings:language:set',
+  wiresharkPathSet: 'settings:wiresharkPath:set',
+  maxPacketBufferSet: 'settings:maxPacketBuffer:set',
+  reportSave: 'report:save',
+  reportLoad: 'report:load',
+  appSnapshot: 'app:snapshot',
+  captureEnv: 'capture:env',
+  captureAdapters: 'capture:adapters',
+  captureStart: 'capture:start',
+  captureStop: 'capture:stop',
+  captureStatus: 'capture:status',
+  captureInspect: 'capture:inspect',
+  captureFilter: 'capture:filter',
+  captureSavePcap: 'capture:savePcap',
+  captureOpenPcap: 'capture:openPcap',
+  netDashboard: 'net:dashboard',
+  netPingStart: 'net:pingStart',
+  netPingStop: 'net:pingStop',
+  netTracerouteStart: 'net:tracerouteStart',
+  netTracerouteStop: 'net:tracerouteStop',
+  netDnsLookup: 'net:dnsLookup',
+  netPortCheck: 'net:portCheck',
+  netIpConfig: 'net:ipConfig',
+  netArpTable: 'net:arpTable',
+  netRoutingTable: 'net:routingTable',
+  scannerSubnets: 'scanner:subnets',
+  scannerStart: 'scanner:start',
+  scannerStop: 'scanner:stop',
+  scannerDevicesList: 'scanner:devices:list',
+  scannerDevicesUpsert: 'scanner:devices:upsert',
+  scannerDevicesDelete: 'scanner:devices:delete',
+  scannerHistoryList: 'scanner:history:list',
+  connectionsSnapshot: 'connections:snapshot',
+  connectionsHistoryList: 'connections:history:list',
+  connectionsHistoryClear: 'connections:history:clear',
+  wirelessScan: 'wireless:scan',
+  topologyGet: 'topology:get',
+  topologyImport: 'topology:import',
+  topologyLayout: 'topology:layout',
+  topologyNodeUpsert: 'topology:node:upsert',
+  topologyNodeMove: 'topology:node:move',
+  topologyNodeDelete: 'topology:node:delete',
+  topologyEdgeUpsert: 'topology:edge:upsert',
+  topologyEdgeDelete: 'topology:edge:delete',
+  topologyExport: 'topology:export',
+  httpRequestSend: 'http:request:send',
+  httpHistoryList: 'http:history:list',
+  httpHistoryClear: 'http:history:clear',
+  httpExtractPcap: 'http:pcap:extract',
+  httpProxyStart: 'http:proxy:start',
+  httpProxyStop: 'http:proxy:stop',
+  httpProxyStatus: 'http:proxy:status',
+  httpProxyClear: 'http:proxy:clear',
+  securityAuditRun: 'security:audit:run',
+  securityEventsList: 'security:events:list',
+  securityEventStatusSet: 'security:event:status',
+  securityEventsClear: 'security:events:clear',
+  securityReportBundle: 'security:report:bundle',
+  securityReportExport: 'security:report:export',
+  knowledgeList: 'knowledge:list',
+  knowledgeUpsert: 'knowledge:upsert',
+  knowledgeDelete: 'knowledge:delete',
+  knowledgeToggleFavorite: 'knowledge:favorite:toggle',
+  knowledgeExport: 'knowledge:export',
+  knowledgeImport: 'knowledge:import',
+  consoleStatus: 'console:status',
+  consoleRun: 'console:run',
+  consoleStop: 'console:stop',
+  consoleRunElevated: 'console:runElevated',
+  consoleHistoryList: 'console:history:list',
+  consoleHistoryClear: 'console:history:clear',
+  windowsToolsList: 'wintools:list',
+  windowsToolsLaunch: 'wintools:launch',
+  windowsToolsFavoriteToggle: 'wintools:favorite:toggle',
+  windowsToolsCustomUpsert: 'wintools:custom:upsert',
+  windowsToolsCustomDelete: 'wintools:custom:delete',
+  windowsToolsBrowseTarget: 'wintools:browse'
+} as const;
+
+/** Typed Main -> Renderer streaming push channels. */
+export const IPC_EVENTS = {
+  capturePackets: 'capture:packets',
+  captureState: 'capture:state',
+  netPingEvent: 'net:pingEvent',
+  netTracerouteEvent: 'net:tracerouteEvent',
+  scannerEvent: 'scanner:event',
+  consoleOutput: 'console:output'
+} as const;
+
+export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS];
+export type IpcEventChannel = (typeof IPC_EVENTS)[keyof typeof IPC_EVENTS];
+
+export const IPC_CHANNEL_LIST: IpcChannel[] = Object.values(IPC_CHANNELS);
+export const IPC_EVENT_LIST: IpcEventChannel[] = Object.values(IPC_EVENTS);
