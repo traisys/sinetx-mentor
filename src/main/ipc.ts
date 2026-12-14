@@ -21,6 +21,7 @@ import {
 import { SecurityAuditEngine, renderHtmlToPdfBuffer } from './engines/security';
 import { PowerShellConsoleEngine } from './engines/console';
 import { WindowsToolsEngine } from './engines/windowsTools';
+import { registerAiMentorIpcHandlers } from './engines/ai';
 import { appendDiagnosticLog, appendLog } from './log';
 import { runPowerShellDiagnostic } from './powershell';
 import { collectSystemInformation } from './systemInfo';
@@ -1427,6 +1428,9 @@ export function registerIpcHandlers(getWindow: () => BrowserWindow | null): void
       };
     }
   );
+
+  // v1.5.0–v1.7.1: AI Mentor Provider, Loupe Capture, Wiki & Chat History (extracted module)
+  registerAiMentorIpcHandlers({ db, getWindow, appendLog, writeTextFile });
 }
 
 async function writeTextFile(filePath: string, content: string): Promise<void> {

@@ -85,7 +85,22 @@ export const IPC_CHANNELS = {
   windowsToolsFavoriteToggle: 'wintools:favorite:toggle',
   windowsToolsCustomUpsert: 'wintools:custom:upsert',
   windowsToolsCustomDelete: 'wintools:custom:delete',
-  windowsToolsBrowseTarget: 'wintools:browse'
+  windowsToolsBrowseTarget: 'wintools:browse',
+  aiSettingsGet: 'ai:settings:get',
+  aiSettingsSave: 'ai:settings:save',
+  aiModelsList: 'ai:models:list',
+  aiTestConnection: 'ai:connection:test',
+  aiChatSend: 'ai:chat:send',
+  aiLoupeCapture: 'ai:loupe:capture',
+  aiWikiList: 'ai:wiki:list',
+  aiWikiUpsert: 'ai:wiki:upsert',
+  aiWikiDelete: 'ai:wiki:delete',
+  aiWikiFavoriteToggle: 'ai:wiki:favorite',
+  aiHistoryList: 'ai:history:list',
+  aiHistoryGet: 'ai:history:get',
+  aiHistorySave: 'ai:history:save',
+  aiHistoryDelete: 'ai:history:delete',
+  aiDatasetExport: 'ai:dataset:export'
 } as const;
 
 /** Typed Main -> Renderer streaming push channels. */

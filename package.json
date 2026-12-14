@@ -1,7 +1,7 @@
 {
-  "name": "sinetx",
-  "version": "1.4.1",
-  "description": "SiNETx — Network Analysis Studio. Modular Windows desktop application for live packet capture, protocol analysis, and network diagnostics.",
+  "name": "sinetx-mentor",
+  "version": "1.7.1",
+  "description": "SiNETx Mentor — Network Analysis & AI Mentor Studio. Modular Windows desktop application for live packet capture, protocol analysis, network diagnostics, and interactive AI-assisted sysadmin mentoring.",
   "private": true,
   "author": "BavaNET / AI BavaAgents",
   "license": "UNLICENSED",
@@ -41,8 +41,8 @@
     "vitest": "2.1.8"
   },
   "build": {
-    "appId": "com.bavanet.sinetx",
-    "productName": "SiNETx",
+    "appId": "com.bavanet.sinetx.mentor",
+    "productName": "SiNETx Mentor",
     "copyright": "BavaNET / AI BavaAgents",
     "directories": {
       "output": "release",
@@ -91,10 +91,10 @@
       "oneClick": false,
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
-      "artifactName": "SiNETx-Setup-${version}-${arch}.${ext}"
+      "artifactName": "SiNETx-Mentor-Setup-${version}-${arch}.${ext}"
     },
     "portable": {
-      "artifactName": "SiNETx-Portable-${version}-${arch}.${ext}"
+      "artifactName": "SiNETx-Mentor-Portable-${version}-${arch}.${ext}"
     }
   }
 }

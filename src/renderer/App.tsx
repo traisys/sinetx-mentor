@@ -1,6 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Box,
+  Button,
   CircularProgress,
   CssBaseline,
   IconButton,
@@ -25,7 +26,9 @@ import TerminalOutlinedIcon from '@mui/icons-material/TerminalOutlined';
 import LibraryBooksOutlinedIcon from '@mui/icons-material/LibraryBooksOutlined';
 import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined';
 import HelpOutlineOutlinedIcon from '@mui/icons-material/HelpOutlineOutlined';
+import SearchOutlinedIcon from '@mui/icons-material/SearchOutlined';
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
+import AutoStoriesOutlinedIcon from '@mui/icons-material/AutoStoriesOutlined';
 import logoDarkUrl from './assets/LogoDark.png';
 import logoWhiteUrl from './assets/LogoWhite.png';
 import { I18nProvider, useI18n } from './i18n';
@@ -34,8 +37,18 @@ import { AppShell, type NavItem, useThemeMode } from './shell';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { DashboardView, type ThroughputPoint } from '../modules/dashboard';
 import { createPendingDiagnostics, type DiagnosticBanner } from '../modules/diagnostics';
+import { AiMentorWidget, LoupeOverlay } from '../modules/ai-mentor';
 import type { PacketAnalyzerBanner } from '../modules/packet-analyzer';
 import type { DocTargetPageId } from '../modules/documentation/types';
+import type {
+  AiMentorSettingsView,
+  MentorChatSessionRecord,
+  PendingLoupeAttachment
+} from '../shared/aiTypes';
+
+const MentorWikiView = lazy(() =>
+  import('../modules/ai-mentor').then((m) => ({ default: m.MentorWikiView }))
+);
 
 const DocumentationView = lazy(() =>
   import('../modules/documentation').then((m) => ({ default: m.DocumentationView }))
@@ -112,6 +125,7 @@ type PageId =
   | 'security-reports'
   | 'network-diagnostics'
   | 'windows-tools'
+  | 'mentor-wiki'
   | 'powershell-console'
   | 'knowledge-base'
   | 'documentation'
@@ -220,6 +234,7 @@ function AppContent() {
 
   const footerNavItems: NavItem[] = useMemo(
     () => [
+      { id: 'mentor-wiki', label: t('nav.mentorWiki'), icon: <AutoStoriesOutlinedIcon /> },
       { id: 'powershell-console', label: t('nav.powershellConsole'), icon: <TerminalOutlinedIcon /> },
       { id: 'knowledge-base', label: t('nav.knowledgeBase'), icon: <LibraryBooksOutlinedIcon /> },
       { id: 'documentation', label: t('nav.documentation'), icon: <MenuBookOutlinedIcon /> },
@@ -231,6 +246,23 @@ function AppContent() {
   const [activePage, setActivePage] = useState<PageId>('dashboard');
   const [selectedDocArticleId, setSelectedDocArticleId] = useState<string>('gs-overview');
   const [consolePrefill, setConsolePrefill] = useState<ConsolePrefillPayload | null>(null);
+  const [aiSettings, setAiSettings] = useState<AiMentorSettingsView | null>(null);
+  const [loupeActive, setLoupeActive] = useState(false);
+  const [pendingLoupe, setPendingLoupe] = useState<PendingLoupeAttachment | null>(null);
+  const [restoreMentorSession, setRestoreMentorSession] = useState<MentorChatSessionRecord | null>(null);
+  const [pendingMentorPrompt, setPendingMentorPrompt] = useState<{ id: string; text: string } | null>(null);
+
+  // Global keyboard shortcut Ctrl+Shift+L for Visual Loupe
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey && e.shiftKey && (e.key === 'L' || e.key === 'l' || e.code === 'KeyL')) {
+        e.preventDefault();
+        setLoupeActive((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(readInitialSidebarCollapsed);
   const [system, setSystem] = useState<SystemInformation | null>(null);
   const [runtime, setRuntime] = useState<RuntimeInformation | null>(null);
@@ -401,6 +433,7 @@ function AppContent() {
       }
       const status = await api.getCaptureStatus();
       setCaptureStatus(status);
+      void api.getAiMentorSettings().then(setAiSettings).catch(() => undefined);
       await refreshCaptureToolsAndAdapters();
     } catch (error) {
       setBanner({
@@ -778,7 +811,8 @@ function AppContent() {
       const mapped =
         activePage === 'knowledge-base' ||
         activePage === 'powershell-console' ||
-        activePage === 'windows-tools'
+        activePage === 'windows-tools' ||
+        activePage === 'mentor-wiki'
           ? 'gs-overview'
           : MODULE_DOC_ARTICLE_MAP[activePage];
       if (mapped) setSelectedDocArticleId(mapped);
@@ -790,6 +824,33 @@ function AppContent() {
 
   const titleBarRightControls = (
     <Stack direction="row" spacing={0.75} alignItems="center">
+      <Tooltip title={t('ai.loupe.tooltip')}>
+        <Button
+          size="small"
+          variant={loupeActive ? 'contained' : 'outlined'}
+          color={loupeActive ? 'secondary' : 'primary'}
+          startIcon={<SearchOutlinedIcon sx={{ fontSize: 15 }} />}
+          onClick={() => setLoupeActive((prev) => !prev)}
+          sx={{
+            height: 26,
+            px: 1.1,
+            py: 0,
+            minWidth: 0,
+            fontSize: '0.72rem',
+            fontWeight: 700,
+            textTransform: 'none',
+            borderRadius: 1.5,
+            borderColor: loupeActive
+              ? 'secondary.main'
+              : resolvedTheme === 'dark'
+                ? 'rgba(56, 139, 253, 0.45)'
+                : 'rgba(37, 99, 235, 0.35)'
+          }}
+        >
+          {t('ai.loupe.button')}
+        </Button>
+      </Tooltip>
+
       <Tooltip title={t('docs.helpTooltip')}>
         <IconButton
           size="small"
@@ -949,7 +1010,8 @@ function AppContent() {
           activePage === 'documentation' ||
           activePage === 'knowledge-base' ||
           activePage === 'powershell-console' ||
-          activePage === 'windows-tools'
+          activePage === 'windows-tools' ||
+          activePage === 'mentor-wiki'
         }
       >
         <ErrorBoundary
@@ -1013,11 +1075,26 @@ function AppContent() {
                   setActivePage('powershell-console');
                 }}
               />
+            ) : activePage === 'mentor-wiki' ? (
+              <MentorWikiView
+                resolvedTheme={resolvedTheme}
+                onOpenInConsole={(payload) => {
+                  setConsolePrefill(payload);
+                  setActivePage('powershell-console');
+                }}
+                onContinueSession={(session) => setRestoreMentorSession(session)}
+                onAskMentorPrompt={(text) =>
+                  setPendingMentorPrompt({ id: `ask-${Date.now()}`, text })
+                }
+              />
             ) : activePage === 'powershell-console' ? (
               <PowerShellConsoleView
                 prefill={consolePrefill}
                 onConsumePrefill={() => setConsolePrefill(null)}
                 onOpenKnowledgeBase={() => setActivePage('knowledge-base')}
+                onAskMentor={(text) =>
+                  setPendingMentorPrompt({ id: `ps-${Date.now()}`, text })
+                }
               />
             ) : activePage === 'knowledge-base' ? (
               <KnowledgeBaseView
@@ -1061,6 +1138,8 @@ function AppContent() {
                 onSaveReport={() => void saveReport()}
                 onLoadReport={() => void loadReport()}
                 onCloseReport={() => setLoadedReport(null)}
+                aiSettings={aiSettings}
+                onAiSettingsUpdated={setAiSettings}
               />
             ) : (
               <PacketAnalyzerView
@@ -1102,6 +1181,34 @@ function AppContent() {
           </Suspense>
         </ErrorBoundary>
       </AppShell>
+      <AiMentorWidget
+        aiSettings={aiSettings}
+        activePage={activePage}
+        resolvedTheme={resolvedTheme}
+        sidebarCollapsed={sidebarCollapsed}
+        loupeActive={loupeActive}
+        pendingLoupe={pendingLoupe}
+        restoreSession={restoreMentorSession}
+        pendingPrompt={pendingMentorPrompt}
+        onConsumePendingLoupe={() => setPendingLoupe(null)}
+        onConsumeRestoreSession={() => setRestoreMentorSession(null)}
+        onConsumePendingPrompt={() => setPendingMentorPrompt(null)}
+        onStartLoupe={() => setLoupeActive(true)}
+        onOpenSettings={() => setActivePage('settings')}
+        onOpenInConsole={(payload) => {
+          setConsolePrefill(payload);
+          setActivePage('powershell-console');
+        }}
+      />
+      <LoupeOverlay
+        active={loupeActive}
+        resolvedTheme={resolvedTheme}
+        onCancel={() => setLoupeActive(false)}
+        onComplete={(attachment) => {
+          setLoupeActive(false);
+          setPendingLoupe(attachment);
+        }}
+      />
     </ThemeProvider>
   );
 }

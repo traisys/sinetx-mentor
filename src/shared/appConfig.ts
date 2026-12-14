@@ -4,21 +4,21 @@
  */
 export const APP_CONFIG = {
   /** Human-readable application name shown in TitleBar, Settings and dialogs. */
-  appName: 'SiNETx',
+  appName: 'SiNETx Mentor',
   /** Product name matching `package.json` -> `build.productName`. */
-  productName: 'SiNETx',
+  productName: 'SiNETx Mentor',
   /** Application identifier matching `package.json` -> `build.appId`. */
-  appId: 'com.bavanet.sinetx',
+  appId: 'com.bavanet.sinetx.mentor',
   /** Fallback version when running outside packaged Electron (`app.getVersion()`). */
-  version: '1.4.1',
+  version: '1.7.1',
   /** Local SQLite database filename stored inside Electron's `userData` directory. */
-  databaseFileName: 'sinetx.sqlite',
+  databaseFileName: 'sinetx-mentor.sqlite',
   /** Application log filename stored inside Electron's `logs` directory. */
-  logFileName: 'sinetx.log',
+  logFileName: 'sinetx-mentor.log',
   /** Schema identifier embedded in exported/imported JSON diagnostic reports. */
   reportSchema: 'sinetx/report' as const,
   /** Default filename prefix for saved JSON diagnostic reports. */
-  reportFilePrefix: 'sinetx-report',
+  reportFilePrefix: 'sinetx-mentor-report',
   /** LocalStorage key for persisting the collapsed Sidebar state. */
   sidebarStorageKey: 'sinetx.sidebarCollapsed',
   /** Default and minimum main-window dimensions in logical pixels. */

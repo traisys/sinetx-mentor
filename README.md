@@ -1,6 +1,6 @@
-# SiNETx — Network Analysis Studio (`v1.0.0`)
+# SiNETx Mentor — Network Analysis & AI Mentor Studio (`v1.5.0`)
 
-**SiNETx** is a modular, offline-first Windows 10/11 (x64) desktop application for live packet capture, protocol dissection, LAN discovery, connection tracking, Wi-Fi inspection, interactive topology mapping, HTTP/API analysis, and security auditing. Built on hardened **Electron 33, React 18, TypeScript, Vite, Material UI, and SQLite (`sql.js`)** — with **zero unnecessary runtime dependencies** and zero external cloud telemetry.
+**SiNETx Mentor** is a modular, Windows 10/11 (x64) desktop application for live packet capture, protocol dissection, LAN discovery, connection tracking, Wi-Fi inspection, interactive topology mapping, HTTP/API analysis, security auditing, PowerShell administration, and **interactive AI-assisted sysadmin mentoring**. Built on hardened **Electron 33, React 18, TypeScript, Vite, Material UI, and SQLite (`sql.js`)** — with **zero unnecessary runtime dependencies**.
 
 Developed and verified on the **BavaNET** laboratory infrastructure by **BavaNET / AI BavaAgents**.
 

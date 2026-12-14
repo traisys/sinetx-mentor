@@ -26,8 +26,10 @@ import TranslateOutlinedIcon from '@mui/icons-material/TranslateOutlined';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
 import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline';
+import { AiMentorSettingsCard } from '../../modules/ai-mentor';
 import { DiagnosticsView, type DiagnosticBanner } from '../../modules/diagnostics';
 import { useI18n } from '../i18n';
+import type { AiMentorSettingsView } from '../../shared/aiTypes';
 import type { CaptureEnvironmentStatus } from '../../shared/captureTypes';
 import type {
   AppLanguage,
@@ -68,6 +70,8 @@ export interface SettingsPageProps {
   onSaveReport: () => void;
   onLoadReport: () => void;
   onCloseReport: () => void;
+  aiSettings: AiMentorSettingsView | null;
+  onAiSettingsUpdated: (next: AiMentorSettingsView) => void;
 }
 
 const BUFFER_PRESETS = [5000, 20000, 50000, 100000];
@@ -99,7 +103,9 @@ export function SettingsPage({
   onRunDiagnostics,
   onSaveReport,
   onLoadReport,
-  onCloseReport
+  onCloseReport,
+  aiSettings,
+  onAiSettingsUpdated
 }: SettingsPageProps) {
   const { t } = useI18n();
   const [pathDraft, setPathDraft] = useState(wiresharkPath);
@@ -212,6 +218,12 @@ export function SettingsPage({
           </Stack>
         </CardContent>
       </Card>
+
+      {/* AI Mentor Connector (extracted module) */}
+      <AiMentorSettingsCard
+        aiSettings={aiSettings}
+        onAiSettingsUpdated={onAiSettingsUpdated}
+      />
 
       {/* Capture Engine (Npcap / Dumpcap / TShark) */}
       <Card>

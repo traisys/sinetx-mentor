@@ -67,6 +67,18 @@ import type {
   UpsertTopologyEdgeInput,
   UpsertTopologyNodeInput
 } from '../shared/topologyTypes';
+import type {
+  AiChatMessage,
+  MentorChatSessionRecord,
+  MentorChatSessionSummary,
+  MentorWikiEntry,
+  SaveMentorSessionInput,
+  UpsertMentorWikiInput
+} from '../shared/aiTypes';
+import {
+  BUILTIN_MENTOR_WIKI_ENTRIES,
+  sanitizeMentorWikiCategory
+} from '../shared/mentorWikiSeed';
 import type { AppLanguage, PersistedState, ThemeName, WindowBounds } from '../shared/types';
 
 function sanitizeDeviceCategory(raw: unknown): DeviceCategory {
@@ -352,6 +364,60 @@ export class AppDatabase {
         'tool_id TEXT PRIMARY KEY, ' +
         'launch_count INTEGER NOT NULL DEFAULT 0, ' +
         'last_launched_at TEXT NOT NULL)'
+    );
+
+    // v1.5.0: AI Mentor provider settings & encrypted API key storage
+    this.db.run(
+      'CREATE TABLE IF NOT EXISTS ai_mentor_settings (' +
+        'id INTEGER PRIMARY KEY CHECK (id = 1), ' +
+        "provider TEXT NOT NULL DEFAULT 'gemini', " +
+        "model TEXT NOT NULL DEFAULT 'gemini-3.5-flash-lite', " +
+        "api_key_enc TEXT NOT NULL DEFAULT '', " +
+        'api_key_encrypted INTEGER NOT NULL DEFAULT 0, ' +
+        "custom_instructions TEXT NOT NULL DEFAULT '', " +
+        'updated_at TEXT)'
+    );
+    const aiCols = this.getColumnNames('ai_mentor_settings');
+    if (!aiCols.has('custom_instructions')) {
+      this.db.run(
+        "ALTER TABLE ai_mentor_settings ADD COLUMN custom_instructions TEXT NOT NULL DEFAULT ''"
+      );
+    }
+
+    // v1.7.0: AI Mentor Wiki Glossary & Auto-Saved Chat History
+    this.db.run(
+      'CREATE TABLE IF NOT EXISTS mentor_wiki_entries (' +
+        'id TEXT PRIMARY KEY, ' +
+        "category TEXT NOT NULL DEFAULT 'saved', " +
+        'title TEXT NOT NULL, ' +
+        "summary TEXT NOT NULL DEFAULT '', " +
+        'content_markdown TEXT NOT NULL, ' +
+        "confused_with TEXT NOT NULL DEFAULT '', " +
+        "tags_json TEXT NOT NULL DEFAULT '[]', " +
+        "source_type TEXT NOT NULL DEFAULT 'chat', " +
+        "image_ref TEXT NOT NULL DEFAULT '', " +
+        'created_at TEXT NOT NULL, ' +
+        'updated_at TEXT NOT NULL)'
+    );
+    const wikiCols = this.getColumnNames('mentor_wiki_entries');
+    if (!wikiCols.has('image_ref')) {
+      this.db.run("ALTER TABLE mentor_wiki_entries ADD COLUMN image_ref TEXT NOT NULL DEFAULT ''");
+    }
+    this.db.run(
+      'CREATE TABLE IF NOT EXISTS mentor_wiki_favorites (entry_id TEXT PRIMARY KEY)'
+    );
+    this.db.run(
+      'CREATE TABLE IF NOT EXISTS mentor_chat_sessions (' +
+        'id TEXT PRIMARY KEY, ' +
+        'title TEXT NOT NULL, ' +
+        "active_page TEXT NOT NULL DEFAULT '', " +
+        "model TEXT NOT NULL DEFAULT '', " +
+        'total_tokens INTEGER NOT NULL DEFAULT 0, ' +
+        'message_count INTEGER NOT NULL DEFAULT 0, ' +
+        'has_images INTEGER NOT NULL DEFAULT 0, ' +
+        "messages_json TEXT NOT NULL DEFAULT '[]', " +
+        'created_at TEXT NOT NULL, ' +
+        'updated_at TEXT NOT NULL)'
     );
 
     const row = this.db.exec('SELECT COUNT(*) FROM app_state');
@@ -1602,6 +1668,326 @@ export class AppDatabase {
     this.db.run('DELETE FROM windows_tools_custom WHERE id = ?', [id]);
     this.db.run('DELETE FROM windows_tools_favorites WHERE tool_id = ?', [id]);
     this.db.run('DELETE FROM windows_tools_usage WHERE tool_id = ?', [id]);
+    this.flush();
+    return true;
+  }
+
+  getAiMentorSettingsRaw(): {
+    provider: string;
+    model: string;
+    apiKeyEnc: string;
+    apiKeyEncrypted: boolean;
+    customInstructions: string;
+    updatedAt: string | null;
+  } {
+    const res = this.db.exec(
+      'SELECT provider, model, api_key_enc, api_key_encrypted, custom_instructions, updated_at FROM ai_mentor_settings WHERE id = 1'
+    );
+    const row = res[0]?.values[0];
+    if (!row) {
+      return {
+        provider: 'gemini',
+        model: 'gemini-3.5-flash-lite',
+        apiKeyEnc: '',
+        apiKeyEncrypted: false,
+        customInstructions: '',
+        updatedAt: null
+      };
+    }
+    return {
+      provider: String(row[0] ?? 'gemini'),
+      model: String(row[1] ?? 'gemini-3.5-flash-lite'),
+      apiKeyEnc: String(row[2] ?? ''),
+      apiKeyEncrypted: Number(row[3] ?? 0) === 1,
+      customInstructions: String(row[4] ?? ''),
+      updatedAt: row[5] === null || row[5] === undefined ? null : String(row[5])
+    };
+  }
+
+  saveAiMentorSettingsRaw(input: {
+    provider: string;
+    model: string;
+    apiKeyEnc: string;
+    apiKeyEncrypted: boolean;
+    customInstructions: string;
+  }): void {
+    const now = new Date().toISOString();
+    this.db.run(
+      'INSERT INTO ai_mentor_settings (id, provider, model, api_key_enc, api_key_encrypted, custom_instructions, updated_at) ' +
+        'VALUES (1, ?, ?, ?, ?, ?, ?) ' +
+        'ON CONFLICT(id) DO UPDATE SET ' +
+        'provider=excluded.provider, model=excluded.model, api_key_enc=excluded.api_key_enc, ' +
+        'api_key_encrypted=excluded.api_key_encrypted, custom_instructions=excluded.custom_instructions, updated_at=excluded.updated_at',
+      [
+        input.provider,
+        input.model,
+        input.apiKeyEnc,
+        input.apiKeyEncrypted ? 1 : 0,
+        input.customInstructions.slice(0, 2000),
+        now
+      ]
+    );
+    this.flush();
+  }
+
+  // --- v1.7.0: AI Mentor Wiki & Chat History ---
+
+  listMentorWikiEntries(): MentorWikiEntry[] {
+    const favRows = this.db.exec('SELECT entry_id FROM mentor_wiki_favorites')[0]?.values ?? [];
+    const favSet = new Set(favRows.map((r) => String(r[0])));
+
+    const customRows =
+      this.db.exec(
+        'SELECT id, category, title, summary, content_markdown, confused_with, tags_json, source_type, image_ref, created_at, updated_at ' +
+          'FROM mentor_wiki_entries ORDER BY updated_at DESC'
+      )[0]?.values ?? [];
+
+    const customEntries: MentorWikiEntry[] = customRows.map((row) => {
+      const imageRef = String(row[8] ?? '');
+      return {
+        id: String(row[0]),
+        category: sanitizeMentorWikiCategory(row[1]),
+        title: String(row[2]),
+        summary: String(row[3] ?? ''),
+        contentMarkdown: String(row[4] ?? ''),
+        confusedWith: String(row[5] ?? ''),
+        tags: parseJsonSafe<string[]>(row[6], []),
+        sourceType: row[7] === 'manual' ? 'manual' : 'chat',
+        imageDataUrl: imageRef || undefined,
+        isFavorite: favSet.has(String(row[0])),
+        createdAt: String(row[9]),
+        updatedAt: String(row[10])
+      };
+    });
+
+    const builtinEntries: MentorWikiEntry[] = BUILTIN_MENTOR_WIKI_ENTRIES.map((item) => ({
+      ...item,
+      isFavorite: favSet.has(item.id)
+    }));
+
+    return [...customEntries, ...builtinEntries];
+  }
+
+  getMentorKnownTopicTitles(limit = 25): string[] {
+    const customRows =
+      this.db.exec(
+        'SELECT title FROM mentor_wiki_entries ORDER BY updated_at DESC LIMIT ?',
+        [limit]
+      )[0]?.values ?? [];
+    const titles: string[] = [];
+    const seen = new Set<string>();
+    for (const row of customRows) {
+      const title = String(row[0] ?? '').trim();
+      if (title && !seen.has(title.toLowerCase())) {
+        seen.add(title.toLowerCase());
+        titles.push(title);
+      }
+    }
+    return titles;
+  }
+
+  upsertMentorWikiEntry(input: UpsertMentorWikiInput): MentorWikiEntry {
+    const title = input.title.trim().slice(0, 140);
+    const contentMarkdown = input.contentMarkdown.trim().slice(0, 24_000);
+    if (!title || !contentMarkdown) {
+      throw new Error('Wiki title and content are required.');
+    }
+    const category = sanitizeMentorWikiCategory(input.category);
+    const summary = (input.summary ?? '').trim().slice(0, 280);
+    const confusedWith = (input.confusedWith ?? '').trim().slice(0, 280);
+    const tags = (input.tags ?? [])
+      .map((t) => t.trim().toLowerCase().slice(0, 32))
+      .filter(Boolean)
+      .slice(0, 12);
+    const sourceType = input.sourceType === 'manual' ? 'manual' : 'chat';
+    const imageRef = (input.imageDataUrl ?? '').trim();
+    const now = new Date().toISOString();
+    const id =
+      input.id && input.id.trim().startsWith('user-wiki-')
+        ? input.id.trim().slice(0, 80)
+        : `user-wiki-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+
+    this.db.run(
+      'INSERT INTO mentor_wiki_entries (id, category, title, summary, content_markdown, confused_with, tags_json, source_type, image_ref, created_at, updated_at) ' +
+        'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ' +
+        'ON CONFLICT(id) DO UPDATE SET ' +
+        'category=excluded.category, title=excluded.title, summary=excluded.summary, ' +
+        'content_markdown=excluded.content_markdown, confused_with=excluded.confused_with, ' +
+        'tags_json=excluded.tags_json, ' +
+        "image_ref=CASE WHEN excluded.image_ref != '' THEN excluded.image_ref ELSE mentor_wiki_entries.image_ref END, " +
+        'updated_at=excluded.updated_at',
+      [
+        id,
+        category,
+        title,
+        summary,
+        contentMarkdown,
+        confusedWith,
+        JSON.stringify(tags),
+        sourceType,
+        imageRef,
+        now,
+        now
+      ]
+    );
+
+    if (input.isFavorite) {
+      this.db.run('INSERT OR IGNORE INTO mentor_wiki_favorites (entry_id) VALUES (?)', [id]);
+    }
+    this.flush();
+
+    return {
+      id,
+      category,
+      title,
+      summary,
+      contentMarkdown,
+      confusedWith,
+      tags,
+      sourceType,
+      imageDataUrl: imageRef || undefined,
+      isFavorite: Boolean(input.isFavorite),
+      createdAt: now,
+      updatedAt: now
+    };
+  }
+
+  deleteMentorWikiEntry(id: string): boolean {
+    if (!id || !id.startsWith('user-wiki-')) return false;
+    this.db.run('DELETE FROM mentor_wiki_entries WHERE id = ?', [id]);
+    this.db.run('DELETE FROM mentor_wiki_favorites WHERE entry_id = ?', [id]);
+    this.flush();
+    return true;
+  }
+
+  toggleMentorWikiFavorite(entryId: string): boolean {
+    const existing = this.db.exec(
+      'SELECT 1 FROM mentor_wiki_favorites WHERE entry_id = ?',
+      [entryId]
+    )[0]?.values;
+    if (existing && existing.length > 0) {
+      this.db.run('DELETE FROM mentor_wiki_favorites WHERE entry_id = ?', [entryId]);
+      this.flush();
+      return false;
+    }
+    this.db.run('INSERT OR IGNORE INTO mentor_wiki_favorites (entry_id) VALUES (?)', [entryId]);
+    this.flush();
+    return true;
+  }
+
+  listMentorChatSessions(limit = 100): MentorChatSessionSummary[] {
+    const rows =
+      this.db.exec(
+        'SELECT id, title, active_page, model, total_tokens, message_count, has_images, created_at, updated_at ' +
+          'FROM mentor_chat_sessions ORDER BY updated_at DESC LIMIT ?',
+        [limit]
+      )[0]?.values ?? [];
+    return rows.map((row) => ({
+      id: String(row[0]),
+      title: String(row[1]),
+      activePage: String(row[2] ?? ''),
+      model: String(row[3] ?? ''),
+      totalTokens: Number(row[4] ?? 0),
+      messageCount: Number(row[5] ?? 0),
+      hasImages: Number(row[6] ?? 0) === 1,
+      createdAt: String(row[7]),
+      updatedAt: String(row[8])
+    }));
+  }
+
+  getMentorChatSession(id: string): MentorChatSessionRecord | null {
+    const rows =
+      this.db.exec(
+        'SELECT id, title, active_page, model, total_tokens, message_count, has_images, messages_json, created_at, updated_at ' +
+          'FROM mentor_chat_sessions WHERE id = ?',
+        [id]
+      )[0]?.values ?? [];
+    const row = rows[0];
+    if (!row) return null;
+    return {
+      id: String(row[0]),
+      title: String(row[1]),
+      activePage: String(row[2] ?? ''),
+      model: String(row[3] ?? ''),
+      totalTokens: Number(row[4] ?? 0),
+      messageCount: Number(row[5] ?? 0),
+      hasImages: Number(row[6] ?? 0) === 1,
+      messages: parseJsonSafe<AiChatMessage[]>(row[7], []),
+      createdAt: String(row[8]),
+      updatedAt: String(row[9])
+    };
+  }
+
+  listAllMentorChatSessionsFull(limit = 200): MentorChatSessionRecord[] {
+    const rows =
+      this.db.exec(
+        'SELECT id, title, active_page, model, total_tokens, message_count, has_images, messages_json, created_at, updated_at ' +
+          'FROM mentor_chat_sessions ORDER BY updated_at DESC LIMIT ?',
+        [limit]
+      )[0]?.values ?? [];
+    return rows.map((row) => ({
+      id: String(row[0]),
+      title: String(row[1]),
+      activePage: String(row[2] ?? ''),
+      model: String(row[3] ?? ''),
+      totalTokens: Number(row[4] ?? 0),
+      messageCount: Number(row[5] ?? 0),
+      hasImages: Number(row[6] ?? 0) === 1,
+      messages: parseJsonSafe<AiChatMessage[]>(row[7], []),
+      createdAt: String(row[8]),
+      updatedAt: String(row[9])
+    }));
+  }
+
+  saveMentorChatSession(input: SaveMentorSessionInput): MentorChatSessionSummary {
+    const id = input.id.trim().slice(0, 80);
+    if (!id) throw new Error('Session ID is required.');
+    const title = (input.title || 'AI Mentor Chat').trim().slice(0, 120);
+    const activePage = (input.activePage || '').trim().slice(0, 60);
+    const model = (input.model || '').trim().slice(0, 100);
+    const totalTokens = Math.max(0, Math.round(Number(input.totalTokens ?? 0)));
+    const cleanMessages = (input.messages ?? []).slice(-40);
+    const messageCount = cleanMessages.length;
+    const hasImages = cleanMessages.some((m) => Boolean(m.imageDataUrl));
+    const now = new Date().toISOString();
+
+    this.db.run(
+      'INSERT INTO mentor_chat_sessions (id, title, active_page, model, total_tokens, message_count, has_images, messages_json, created_at, updated_at) ' +
+        'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ' +
+        'ON CONFLICT(id) DO UPDATE SET ' +
+        'title=excluded.title, active_page=excluded.active_page, model=excluded.model, ' +
+        'total_tokens=excluded.total_tokens, message_count=excluded.message_count, ' +
+        'has_images=excluded.has_images, messages_json=excluded.messages_json, updated_at=excluded.updated_at',
+      [
+        id,
+        title,
+        activePage,
+        model,
+        totalTokens,
+        messageCount,
+        hasImages ? 1 : 0,
+        JSON.stringify(cleanMessages),
+        now,
+        now
+      ]
+    );
+    this.flush();
+    return {
+      id,
+      title,
+      activePage,
+      model,
+      totalTokens,
+      messageCount,
+      hasImages,
+      createdAt: now,
+      updatedAt: now
+    };
+  }
+
+  deleteMentorChatSession(id: string): boolean {
+    if (!id) return false;
+    this.db.run('DELETE FROM mentor_chat_sessions WHERE id = ?', [id]);
     this.flush();
     return true;
   }

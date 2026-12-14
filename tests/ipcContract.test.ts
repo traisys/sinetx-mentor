@@ -15,7 +15,10 @@ import {
 describe('IPC contract', () => {
   const root = join(__dirname, '..');
   const preload = readFileSync(join(root, 'src/preload/index.ts'), 'utf8');
-  const main = readFileSync(join(root, 'src/main/ipc.ts'), 'utf8');
+  const main = [
+    readFileSync(join(root, 'src/main/ipc.ts'), 'utf8'),
+    readFileSync(join(root, 'src/main/engines/ai/aiIpcHandlers.ts'), 'utf8')
+  ].join('\n');
 
   const channelEntries = Object.entries(IPC_CHANNELS);
   const eventEntries = Object.entries(IPC_EVENTS);

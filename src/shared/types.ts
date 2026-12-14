@@ -59,6 +59,22 @@ import type {
   WindowsToolLaunchResult
 } from './windowsToolsTypes';
 import type {
+  AiChatRequest,
+  AiChatResponse,
+  AiMentorSettingsView,
+  AiModelsListResult,
+  AiTestConnectionResult,
+  LoupeCaptureRect,
+  LoupeCaptureResult,
+  MentorChatSessionRecord,
+  MentorChatSessionSummary,
+  MentorDatasetExportFormat,
+  MentorWikiEntry,
+  SaveAiMentorSettingsInput,
+  SaveMentorSessionInput,
+  UpsertMentorWikiInput
+} from './aiTypes';
+import type {
   LocalSubnetSuggestion,
   NetworkDeviceRecord,
   ScanHistoryRecord,
@@ -272,6 +288,21 @@ export interface BavaApi {
   upsertCustomWindowsTool: (input: UpsertCustomWindowsToolInput) => Promise<CustomWindowsToolRecord>;
   deleteCustomWindowsTool: (id: string) => Promise<{ ok: boolean }>;
   browseWindowsToolTarget: () => Promise<WindowsToolBrowseResult>;
+  getAiMentorSettings: () => Promise<AiMentorSettingsView>;
+  saveAiMentorSettings: (input: SaveAiMentorSettingsInput) => Promise<AiMentorSettingsView>;
+  listAiModels: () => Promise<AiModelsListResult>;
+  testAiConnection: () => Promise<AiTestConnectionResult>;
+  sendAiChat: (request: AiChatRequest) => Promise<AiChatResponse>;
+  captureLoupeRegion: (rect: LoupeCaptureRect) => Promise<LoupeCaptureResult>;
+  listMentorWiki: () => Promise<MentorWikiEntry[]>;
+  upsertMentorWiki: (input: UpsertMentorWikiInput) => Promise<MentorWikiEntry>;
+  deleteMentorWiki: (id: string) => Promise<{ ok: boolean }>;
+  toggleMentorWikiFavorite: (id: string) => Promise<{ isFavorite: boolean }>;
+  listMentorHistory: () => Promise<MentorChatSessionSummary[]>;
+  getMentorHistorySession: (id: string) => Promise<MentorChatSessionRecord | null>;
+  saveMentorHistorySession: (input: SaveMentorSessionInput) => Promise<MentorChatSessionSummary>;
+  deleteMentorHistorySession: (id: string) => Promise<{ ok: boolean }>;
+  exportMentorDataset: (format: MentorDatasetExportFormat) => Promise<ActionResult>;
   onCapturePackets: (listener: (event: CapturePacketBatchEvent) => void) => UnsubscribeFn;
   onCaptureState: (listener: (status: CaptureStatusSnapshot) => void) => UnsubscribeFn;
   onPingEvent: (listener: (event: PingStreamEvent) => void) => UnsubscribeFn;

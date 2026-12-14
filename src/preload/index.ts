@@ -407,6 +407,96 @@ const api: BavaApi = {
     return ipcRenderer.invoke(IPC_CHANNELS.windowsToolsCustomDelete, id);
   },
   browseWindowsToolTarget: () => ipcRenderer.invoke(IPC_CHANNELS.windowsToolsBrowseTarget),
+  getAiMentorSettings: () => ipcRenderer.invoke(IPC_CHANNELS.aiSettingsGet),
+  saveAiMentorSettings: (input) => {
+    if (!input || typeof input !== 'object') {
+      return Promise.reject(new Error('Invalid AI Mentor settings payload.'));
+    }
+    return ipcRenderer.invoke(IPC_CHANNELS.aiSettingsSave, {
+      provider: typeof input.provider === 'string' ? input.provider : undefined,
+      model: typeof input.model === 'string' ? input.model.slice(0, 100) : undefined,
+      apiKey: typeof input.apiKey === 'string' ? input.apiKey.slice(0, 512) : undefined,
+      clearApiKey: Boolean(input.clearApiKey),
+      customInstructions:
+        typeof input.customInstructions === 'string'
+          ? input.customInstructions.slice(0, 2000)
+          : undefined
+    });
+  },
+  listAiModels: () => ipcRenderer.invoke(IPC_CHANNELS.aiModelsList),
+  testAiConnection: () => ipcRenderer.invoke(IPC_CHANNELS.aiTestConnection),
+  sendAiChat: (request) => {
+    if (!request || typeof request !== 'object' || !Array.isArray(request.messages)) {
+      return Promise.reject(new Error('Invalid AI chat request.'));
+    }
+    const messages = request.messages.slice(-16).map((m) => ({
+      role: m.role === 'assistant' ? 'assistant' : 'user',
+      text: typeof m.text === 'string' ? m.text.slice(0, 12000) : '',
+      imageBase64:
+        typeof m.imageBase64 === 'string' && m.imageBase64.length <= 8_000_000
+          ? m.imageBase64
+          : undefined,
+      imageMimeType:
+        typeof m.imageMimeType === 'string' ? m.imageMimeType.slice(0, 40) : undefined
+    }));
+    return ipcRenderer.invoke(IPC_CHANNELS.aiChatSend, {
+      messages,
+      activePage: typeof request.activePage === 'string' ? request.activePage.slice(0, 60) : undefined,
+      language: request.language === 'ru' ? 'ru' : 'en'
+    });
+  },
+  captureLoupeRegion: (rect) => {
+    if (!rect || typeof rect !== 'object') {
+      return Promise.reject(new Error('Invalid capture rectangle.'));
+    }
+    const x = Number.isFinite(rect.x) ? Math.max(0, Math.round(rect.x)) : 0;
+    const y = Number.isFinite(rect.y) ? Math.max(0, Math.round(rect.y)) : 0;
+    const width = Number.isFinite(rect.width) ? Math.max(24, Math.min(4000, Math.round(rect.width))) : 240;
+    const height = Number.isFinite(rect.height) ? Math.max(24, Math.min(4000, Math.round(rect.height))) : 160;
+    return ipcRenderer.invoke(IPC_CHANNELS.aiLoupeCapture, { x, y, width, height });
+  },
+  listMentorWiki: () => ipcRenderer.invoke(IPC_CHANNELS.aiWikiList),
+  upsertMentorWiki: (input) => {
+    if (!input || typeof input !== 'object' || typeof input.title !== 'string' || !input.title.trim()) {
+      return Promise.reject(new Error('Wiki entry title is required.'));
+    }
+    return ipcRenderer.invoke(IPC_CHANNELS.aiWikiUpsert, input);
+  },
+  deleteMentorWiki: (id) => {
+    if (typeof id !== 'string' || !id.startsWith('user-wiki-')) {
+      return Promise.reject(new Error('Only user-created Wiki entries can be deleted.'));
+    }
+    return ipcRenderer.invoke(IPC_CHANNELS.aiWikiDelete, id);
+  },
+  toggleMentorWikiFavorite: (id) => {
+    if (typeof id !== 'string' || !id.trim()) {
+      return Promise.reject(new Error('Invalid Wiki entry id.'));
+    }
+    return ipcRenderer.invoke(IPC_CHANNELS.aiWikiFavoriteToggle, id.trim());
+  },
+  listMentorHistory: () => ipcRenderer.invoke(IPC_CHANNELS.aiHistoryList),
+  getMentorHistorySession: (id) => {
+    if (typeof id !== 'string' || !id.trim()) {
+      return Promise.reject(new Error('Invalid session id.'));
+    }
+    return ipcRenderer.invoke(IPC_CHANNELS.aiHistoryGet, id.trim());
+  },
+  saveMentorHistorySession: (input) => {
+    if (!input || typeof input !== 'object' || typeof input.id !== 'string' || !input.id.trim()) {
+      return Promise.reject(new Error('Invalid chat session payload.'));
+    }
+    return ipcRenderer.invoke(IPC_CHANNELS.aiHistorySave, input);
+  },
+  deleteMentorHistorySession: (id) => {
+    if (typeof id !== 'string' || !id.trim()) {
+      return Promise.reject(new Error('Invalid session id.'));
+    }
+    return ipcRenderer.invoke(IPC_CHANNELS.aiHistoryDelete, id.trim());
+  },
+  exportMentorDataset: (format) => {
+    const safeFormat = format === 'json' ? 'json' : 'jsonl';
+    return ipcRenderer.invoke(IPC_CHANNELS.aiDatasetExport, safeFormat);
+  },
   onCapturePackets: (listener) => {
     const handler = (_event: IpcRendererEvent, payload: CapturePacketBatchEvent) => {
       listener(payload);

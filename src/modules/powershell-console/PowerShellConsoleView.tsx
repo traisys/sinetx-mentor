@@ -34,6 +34,7 @@ import CheckIcon from '@mui/icons-material/Check';
 import DeleteSweepOutlinedIcon from '@mui/icons-material/DeleteSweepOutlined';
 import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined';
 import ReplayIcon from '@mui/icons-material/Replay';
+import SmartToyOutlinedIcon from '@mui/icons-material/SmartToyOutlined';
 import TerminalOutlinedIcon from '@mui/icons-material/TerminalOutlined';
 import { useI18n } from '../../renderer/i18n';
 import type {
@@ -77,12 +78,14 @@ export interface PowerShellConsoleViewProps {
   prefill?: ConsolePrefillPayload | null;
   onConsumePrefill?: () => void;
   onOpenKnowledgeBase?: () => void;
+  onAskMentor?: (prompt: string) => void;
 }
 
 export function PowerShellConsoleView({
   prefill,
   onConsumePrefill,
-  onOpenKnowledgeBase
+  onOpenKnowledgeBase,
+  onAskMentor
 }: PowerShellConsoleViewProps) {
   const { language, t } = useI18n();
   const api = typeof window !== 'undefined' ? window.bava : undefined;
@@ -626,6 +629,28 @@ export function PowerShellConsoleView({
                   label={<Typography variant="caption">{t('console.autoScroll')}</Typography>}
                   sx={{ mr: 0.5 }}
                 />
+                {onAskMentor && (
+                  <Button
+                    size="small"
+                    variant="outlined"
+                    color="secondary"
+                    startIcon={<SmartToyOutlinedIcon fontSize="small" />}
+                    disabled={lines.length === 0 || running}
+                    onClick={() => {
+                      const snippet = lines
+                        .map((l) => l.text)
+                        .join('\n')
+                        .slice(-5500);
+                      const cmdPart = command.trim() ? `Команда (${shell}):\n\`\`\`${shell}\n${command.trim()}\n\`\`\`\n\n` : '';
+                      onAskMentor(
+                        `${cmdPart}Разбери этот вывод консоли простыми словами — что здесь важно для сетевого инженера, есть ли ошибки/аномалии и на какие поля смотреть:\n\`\`\`text\n${snippet}\n\`\`\``
+                      );
+                    }}
+                    sx={{ textTransform: 'none' }}
+                  >
+                    {t('console.askMentor')}
+                  </Button>
+                )}
                 <Button
                   size="small"
                   variant="text"
