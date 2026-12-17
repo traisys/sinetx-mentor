@@ -47,12 +47,14 @@ describe('AI Mentor utilities & SQLite settings persistence (v1.5.0)', () => {
     expect(ruPrompt).toContain('Консоль PowerShell');
     expect(ruPrompt).toContain('Живая Лупа');
     expect(ruPrompt).toContain('ПК в домене AD');
+    expect(ruPrompt).toContain('на русском языке');
 
     const enPrompt = buildMentorSystemPrompt('en', 'packet-analyzer', 'Lab LAN with Dell Server');
     expect(enPrompt).toContain('SiNETx Mentor');
     expect(enPrompt).toContain('Packet Analyzer');
     expect(enPrompt).toContain('Visual Loupe');
     expect(enPrompt).toContain('Lab LAN with Dell Server');
+    expect(enPrompt).toContain('ALWAYS write your entire response in Russian');
   });
 
   it('extracts fenced PowerShell code blocks for one-click console handoff', () => {
