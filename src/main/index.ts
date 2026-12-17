@@ -109,6 +109,10 @@ let appDatabase: AppDatabase | null = null;
 
 const hasSingleInstanceLock = app.requestSingleInstanceLock();
 
+if (process.platform === 'win32') {
+  app.setAppUserModelId(APP_CONFIG.appId);
+}
+
 async function bootstrap(): Promise<void> {
   appendLog(
     `Application start | version=${app.getVersion()} | electron=${process.versions.electron} | node=${process.versions.node} | packaged=${app.isPackaged}`
