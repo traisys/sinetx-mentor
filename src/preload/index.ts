@@ -19,7 +19,11 @@ import {
 } from '../shared/httpParsers';
 import { IPC_CHANNELS, IPC_EVENTS } from '../shared/ipcChannels';
 import { parsePortSpec, validateHostOrIp } from '../shared/networkParsers';
-import type { PingStreamEvent, TracerouteStreamEvent } from '../shared/networkTypes';
+import type {
+  PingStreamEvent,
+  SpeedTestProgressEvent,
+  TracerouteStreamEvent
+} from '../shared/networkTypes';
 import { validateDisplayFilter, validateFrameNumber } from '../shared/packetDissector';
 import { ipv4ToInt, parseScanTargetRange } from '../shared/scannerParsers';
 import type { ScanPortProfile, ScanStreamEvent } from '../shared/scannerTypes';
@@ -154,6 +158,8 @@ const api: BavaApi = {
   getIpConfiguration: () => ipcRenderer.invoke(IPC_CHANNELS.netIpConfig),
   getArpTable: () => ipcRenderer.invoke(IPC_CHANNELS.netArpTable),
   getRoutingTable: () => ipcRenderer.invoke(IPC_CHANNELS.netRoutingTable),
+  startSpeedTest: () => ipcRenderer.invoke(IPC_CHANNELS.netSpeedTestStart),
+  stopSpeedTest: () => ipcRenderer.invoke(IPC_CHANNELS.netSpeedTestStop),
   getLocalSubnets: () => ipcRenderer.invoke(IPC_CHANNELS.scannerSubnets),
   startNetworkScan: (options) => {
     if (!options || typeof options !== 'object') {
@@ -531,6 +537,15 @@ const api: BavaApi = {
     ipcRenderer.on(IPC_EVENTS.netTracerouteEvent, handler);
     return () => {
       ipcRenderer.removeListener(IPC_EVENTS.netTracerouteEvent, handler);
+    };
+  },
+  onSpeedTestEvent: (listener) => {
+    const handler = (_event: IpcRendererEvent, payload: SpeedTestProgressEvent) => {
+      listener(payload);
+    };
+    ipcRenderer.on(IPC_EVENTS.netSpeedTestEvent, handler);
+    return () => {
+      ipcRenderer.removeListener(IPC_EVENTS.netSpeedTestEvent, handler);
     };
   },
   onScanEvent: (listener) => {

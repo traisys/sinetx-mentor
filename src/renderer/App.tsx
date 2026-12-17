@@ -101,7 +101,10 @@ import type {
 } from '../shared/captureTypes';
 import type { ProcessNetworkSummary } from '../shared/connectionTypes';
 import type { ConsolePrefillPayload } from '../shared/consoleTypes';
-import type { DashboardTelemetrySnapshot } from '../shared/networkTypes';
+import type {
+  DashboardTelemetrySnapshot,
+  SpeedTestProgressEvent
+} from '../shared/networkTypes';
 import type { SecurityAuditSummary } from '../shared/securityTypes';
 import { APP_NAME, APP_VERSION } from '../shared/types';
 import type {
@@ -281,6 +284,7 @@ function AppContent() {
   const [telemetryLoading, setTelemetryLoading] = useState(false);
   const [dashboardPolling, setDashboardPolling] = useState(true);
   const telemetryInFlightRef = useRef(false);
+  const [speedTest, setSpeedTest] = useState<SpeedTestProgressEvent | null>(null);
 
   // Capture engine & Stage 2 inspector state
   const [captureEnv, setCaptureEnv] = useState<CaptureEnvironmentStatus | null>(null);
@@ -368,6 +372,43 @@ function AppContent() {
   );
 
   // Live Dashboard polling (only while Dashboard tab is active and polling is enabled).
+  useEffect(() => {
+    if (!api) return undefined;
+    return api.onSpeedTestEvent((event) => {
+      setSpeedTest(event);
+    });
+  }, [api]);
+
+  const handleStartSpeedTest = useCallback(async () => {
+    if (!api) return;
+    try {
+      await api.startSpeedTest();
+    } catch (err) {
+      setSpeedTest({
+        sessionId: 'local-error',
+        phase: 'error',
+        pingMs: null,
+        downloadMbps: null,
+        uploadMbps: null,
+        progressPercent: 0,
+        error: err instanceof Error ? err.message : 'Speed test failed.'
+      });
+    }
+  }, [api]);
+
+  const handleStopSpeedTest = useCallback(async () => {
+    if (!api) return;
+    try {
+      await api.stopSpeedTest();
+    } finally {
+      setSpeedTest((prev) =>
+        prev && (prev.phase === 'ping' || prev.phase === 'download' || prev.phase === 'upload')
+          ? { ...prev, phase: 'idle', progressPercent: 0 }
+          : prev
+      );
+    }
+  }, [api]);
+
   useEffect(() => {
     if (!api || activePage !== 'dashboard') return undefined;
     void pollTelemetry(false);
@@ -1042,6 +1083,9 @@ function AppContent() {
                 captureStatus={captureStatus}
                 topApps={topApps}
                 securitySummary={securitySummary}
+                speedTest={speedTest}
+                onStartSpeedTest={() => void handleStartSpeedTest()}
+                onStopSpeedTest={() => void handleStopSpeedTest()}
                 onOpenPacketAnalyzer={() => setActivePage('packet-analyzer')}
                 onOpenScanner={() => setActivePage('network-scanner')}
                 onOpenConnections={() => setActivePage('connections')}

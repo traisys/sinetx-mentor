@@ -24,6 +24,7 @@ import type {
   PortCheckOptions,
   PortCheckResult,
   RouteTableEntry,
+  SpeedTestProgressEvent,
   TracerouteStartOptions,
   TracerouteStreamEvent
 } from './networkTypes';
@@ -236,6 +237,8 @@ export interface BavaApi {
   getIpConfiguration: () => Promise<IpConfigInterface[]>;
   getArpTable: () => Promise<ArpTableEntry[]>;
   getRoutingTable: () => Promise<RouteTableEntry[]>;
+  startSpeedTest: () => Promise<{ sessionId: string }>;
+  stopSpeedTest: () => Promise<{ ok: boolean }>;
   getLocalSubnets: () => Promise<LocalSubnetSuggestion[]>;
   startNetworkScan: (options: ScanStartOptions) => Promise<ScanProgressSnapshot>;
   stopNetworkScan: () => Promise<{ ok: boolean }>;
@@ -307,6 +310,7 @@ export interface BavaApi {
   onCaptureState: (listener: (status: CaptureStatusSnapshot) => void) => UnsubscribeFn;
   onPingEvent: (listener: (event: PingStreamEvent) => void) => UnsubscribeFn;
   onTracerouteEvent: (listener: (event: TracerouteStreamEvent) => void) => UnsubscribeFn;
+  onSpeedTestEvent: (listener: (event: SpeedTestProgressEvent) => void) => UnsubscribeFn;
   onScanEvent: (listener: (event: ScanStreamEvent) => void) => UnsubscribeFn;
   onConsoleOutput: (listener: (event: ConsoleStreamEvent) => void) => UnsubscribeFn;
 }

@@ -7,6 +7,7 @@ import {
   CircularProgress,
   Divider,
   FormControlLabel,
+  IconButton,
   Stack,
   Switch,
   Table,
@@ -14,9 +15,13 @@ import {
   TableCell,
   TableHead,
   TableRow,
+  Tooltip,
   Typography
 } from '@mui/material';
+import { alpha } from '@mui/material/styles';
 import RefreshIcon from '@mui/icons-material/Refresh';
+import SpeedOutlinedIcon from '@mui/icons-material/SpeedOutlined';
+import StopRoundedIcon from '@mui/icons-material/StopRounded';
 import RadarOutlinedIcon from '@mui/icons-material/RadarOutlined';
 import TravelExploreOutlinedIcon from '@mui/icons-material/TravelExploreOutlined';
 import CompareArrowsOutlinedIcon from '@mui/icons-material/CompareArrowsOutlined';
@@ -29,7 +34,7 @@ import type { CaptureEnvironmentStatus, CaptureStatusSnapshot } from '../../shar
 import type { ProcessNetworkSummary } from '../../shared/connectionTypes';
 import type { SecurityAuditSummary } from '../../shared/securityTypes';
 import { formatBytes } from '../../shared/format';
-import type { DashboardTelemetrySnapshot } from '../../shared/networkTypes';
+import type { DashboardTelemetrySnapshot, SpeedTestProgressEvent } from '../../shared/networkTypes';
 import { THEME_COLORS } from '../../shared/themeColors';
 import type { ResolvedTheme } from '../../shared/types';
 import { ThroughputChart, formatBitrate, type ThroughputPoint } from './ThroughputChart';
@@ -47,6 +52,9 @@ export interface DashboardViewProps {
   captureStatus: CaptureStatusSnapshot;
   topApps: ProcessNetworkSummary[];
   securitySummary: SecurityAuditSummary | null;
+  speedTest: SpeedTestProgressEvent | null;
+  onStartSpeedTest: () => void;
+  onStopSpeedTest: () => void;
   onOpenPacketAnalyzer: () => void;
   onOpenScanner: () => void;
   onOpenConnections: () => void;
@@ -68,6 +76,9 @@ export function DashboardView({
   captureStatus,
   topApps,
   securitySummary,
+  speedTest,
+  onStartSpeedTest,
+  onStopSpeedTest,
   onOpenPacketAnalyzer,
   onOpenScanner,
   onOpenConnections,
@@ -86,6 +97,28 @@ export function DashboardView({
           adapter: captureStatus.adapterLabel ?? captureStatus.interfaceId ?? ''
         })
       : t('status.capture.idle');
+
+  const speedRunning =
+    speedTest?.phase === 'ping' ||
+    speedTest?.phase === 'download' ||
+    speedTest?.phase === 'upload';
+
+  const formatSpeedValue = (mbps: number | null | undefined): string => {
+    if (mbps === null || mbps === undefined) return `— ${t('dash.kpi.speedTestMbps')}`;
+    return `${mbps >= 100 ? Math.round(mbps) : mbps.toFixed(1)} ${t('dash.kpi.speedTestMbps')}`;
+  };
+
+  const speedSubLabel = (() => {
+    if (!speedTest || speedTest.phase === 'idle') return t('dash.kpi.speedTestIdle');
+    if (speedTest.phase === 'ping') return t('dash.kpi.speedTestPing');
+    if (speedTest.phase === 'download') return t('dash.kpi.speedTestDownload');
+    if (speedTest.phase === 'upload') return t('dash.kpi.speedTestUpload');
+    if (speedTest.phase === 'error') return speedTest.error ?? 'Error';
+    return t('dash.kpi.speedTestDone', {
+      ping: speedTest.pingMs ?? '—',
+      server: speedTest.serverLabel ?? 'Cloudflare'
+    });
+  })();
 
   return (
     <Stack spacing={2}>
@@ -135,15 +168,19 @@ export function DashboardView({
           gap: 1.75
         }}
       >
-        <Card>
+        <Card sx={{ minWidth: 0 }}>
           <CardContent sx={{ py: 1.5, '&:last-child': { pb: 1.5 } }}>
-            <Typography variant="caption" color="text.secondary">
+            <Typography variant="caption" color="text.secondary" noWrap display="block">
               {t('dash.kpi.interfaces')}
             </Typography>
-            <Typography variant="h5" sx={{ fontWeight: 700, fontFamily: MONO_FONT, my: 0.35 }}>
+            <Typography
+              variant="h5"
+              noWrap
+              sx={{ fontWeight: 700, fontFamily: MONO_FONT, my: 0.35 }}
+            >
               {telemetry ? telemetry.activeInterfacesCount : '—'}
             </Typography>
-            <Typography variant="caption" color="text.secondary">
+            <Typography variant="caption" color="text.secondary" noWrap display="block">
               {telemetry
                 ? t('dash.kpi.interfacesSub', {
                     active: telemetry.activeInterfacesCount,
@@ -154,21 +191,33 @@ export function DashboardView({
           </CardContent>
         </Card>
 
-        <Card>
+        <Card sx={{ minWidth: 0 }}>
           <CardContent sx={{ py: 1.5, '&:last-child': { pb: 1.5 } }}>
-            <Typography variant="caption" color="text.secondary">
+            <Typography variant="caption" color="text.secondary" noWrap display="block">
               {t('dash.kpi.throughput')}
             </Typography>
-            <Stack direction="row" spacing={1.25} alignItems="baseline" sx={{ my: 0.35 }}>
+            <Stack spacing={0.1} sx={{ my: 0.35 }}>
               <Typography
-                variant="h6"
-                sx={{ fontWeight: 700, fontFamily: MONO_FONT, color: tokens.primaryText }}
+                noWrap
+                sx={{
+                  fontSize: '1.02rem',
+                  lineHeight: 1.25,
+                  fontWeight: 700,
+                  fontFamily: MONO_FONT,
+                  color: tokens.primaryText
+                }}
               >
                 ↓ {telemetry ? formatBitrate(telemetry.downloadBps) : '—'}
               </Typography>
               <Typography
-                variant="body2"
-                sx={{ fontWeight: 700, fontFamily: MONO_FONT, color: tokens.accentMagenta }}
+                noWrap
+                sx={{
+                  fontSize: '0.84rem',
+                  lineHeight: 1.25,
+                  fontWeight: 700,
+                  fontFamily: MONO_FONT,
+                  color: tokens.accentMagenta
+                }}
               >
                 ↑ {telemetry ? formatBitrate(telemetry.uploadBps) : '—'}
               </Typography>
@@ -184,15 +233,19 @@ export function DashboardView({
           </CardContent>
         </Card>
 
-        <Card>
+        <Card sx={{ minWidth: 0 }}>
           <CardContent sx={{ py: 1.5, '&:last-child': { pb: 1.5 } }}>
-            <Typography variant="caption" color="text.secondary">
+            <Typography variant="caption" color="text.secondary" noWrap display="block">
               {t('dash.kpi.tcp')}
             </Typography>
-            <Typography variant="h5" sx={{ fontWeight: 700, fontFamily: MONO_FONT, my: 0.35 }}>
+            <Typography
+              variant="h5"
+              noWrap
+              sx={{ fontWeight: 700, fontFamily: MONO_FONT, my: 0.35 }}
+            >
               {telemetry ? telemetry.tcpTotal : '—'}
             </Typography>
-            <Typography variant="caption" color="text.secondary">
+            <Typography variant="caption" color="text.secondary" noWrap display="block">
               {telemetry
                 ? t('dash.kpi.tcpSub', {
                     established: telemetry.tcpEstablished,
@@ -203,19 +256,150 @@ export function DashboardView({
           </CardContent>
         </Card>
 
-        <Card>
-          <CardContent sx={{ py: 1.5, '&:last-child': { pb: 1.5 } }}>
-            <Typography variant="caption" color="text.secondary">
-              {t('dash.kpi.neighbors')}
-            </Typography>
-            <Typography variant="h5" sx={{ fontWeight: 700, fontFamily: MONO_FONT, my: 0.35 }}>
-              {telemetry ? telemetry.arpDynamicCount : '—'}
-            </Typography>
-            <Typography variant="caption" color="text.secondary" noWrap display="block">
-              {t('dash.kpi.neighborsSub', {
-                gateway: telemetry?.defaultGateway ?? '—'
-              })}
-            </Typography>
+        <Card sx={{ minWidth: 0 }}>
+          <CardContent
+            sx={{
+              py: 1.5,
+              '&:last-child': { pb: 1.5 },
+              height: '100%',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 1.5
+            }}
+          >
+            <Box sx={{ minWidth: 0, flex: 1 }}>
+              <Typography variant="caption" color="text.secondary" noWrap display="block">
+                {t('dash.kpi.speedTest')}
+              </Typography>
+
+              <Stack spacing={0.1} sx={{ my: 0.35 }}>
+                <Typography
+                  sx={{
+                    fontSize: '1.02rem',
+                    lineHeight: 1.25,
+                    fontWeight: 700,
+                    fontFamily: MONO_FONT,
+                    color: tokens.primaryText
+                  }}
+                  noWrap
+                >
+                  ↓ {formatSpeedValue(speedTest?.downloadMbps)}
+                </Typography>
+                <Typography
+                  sx={{
+                    fontSize: '0.84rem',
+                    lineHeight: 1.25,
+                    fontWeight: 700,
+                    fontFamily: MONO_FONT,
+                    color: tokens.accentMagenta
+                  }}
+                  noWrap
+                >
+                  ↑ {formatSpeedValue(speedTest?.uploadMbps)}
+                </Typography>
+              </Stack>
+
+              <Tooltip title={speedTest?.phase === 'error' ? (speedTest.error ?? '') : ''} arrow>
+                <Typography
+                  variant="caption"
+                  color={speedTest?.phase === 'error' ? 'error' : 'text.secondary'}
+                  noWrap
+                  display="block"
+                >
+                  {speedSubLabel}
+                </Typography>
+              </Tooltip>
+            </Box>
+
+            <Box
+              sx={{
+                position: 'relative',
+                width: 54,
+                height: 54,
+                flexShrink: 0,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center'
+              }}
+            >
+              {/* Static track ring around the circular button */}
+              <CircularProgress
+                variant="determinate"
+                value={100}
+                size={54}
+                thickness={2.6}
+                sx={{
+                  position: 'absolute',
+                  color: alpha(
+                    speedRunning && speedTest?.phase === 'upload'
+                      ? tokens.accentMagenta
+                      : tokens.primary,
+                    0.18
+                  )
+                }}
+              />
+
+              {/* Animated spinner orbiting the button while testing */}
+              {speedRunning && (
+                <CircularProgress
+                  variant="indeterminate"
+                  size={54}
+                  thickness={2.8}
+                  sx={{
+                    position: 'absolute',
+                    color:
+                      speedTest?.phase === 'upload' ? tokens.accentMagenta : tokens.primary
+                  }}
+                />
+              )}
+
+              <Tooltip
+                title={
+                  speedRunning ? t('dash.kpi.speedTestStop') : t('dash.kpi.speedTestRun')
+                }
+                arrow
+              >
+                <IconButton
+                  onClick={speedRunning ? onStopSpeedTest : onStartSpeedTest}
+                  aria-label={
+                    speedRunning ? t('dash.kpi.speedTestStop') : t('dash.kpi.speedTestRun')
+                  }
+                  sx={{
+                    width: 42,
+                    height: 42,
+                    borderRadius: '50%',
+                    backgroundColor: speedRunning
+                      ? alpha(tokens.accentMagenta, 0.14)
+                      : alpha(tokens.primary, 0.14),
+                    color: speedRunning ? tokens.accentMagenta : tokens.primaryText,
+                    border: `1px solid ${alpha(
+                      speedRunning ? tokens.accentMagenta : tokens.primary,
+                      0.35
+                    )}`,
+                    transition: 'background-color 160ms ease, transform 120ms ease, box-shadow 160ms ease',
+                    '&:hover': {
+                      backgroundColor: speedRunning
+                        ? alpha(tokens.accentMagenta, 0.24)
+                        : alpha(tokens.primary, 0.24),
+                      boxShadow: `0 0 12px ${alpha(
+                        speedRunning ? tokens.accentMagenta : tokens.primary,
+                        0.32
+                      )}`
+                    },
+                    '&:active': {
+                      transform: 'scale(0.95)'
+                    }
+                  }}
+                >
+                  {speedRunning ? (
+                    <StopRoundedIcon sx={{ fontSize: 20 }} />
+                  ) : (
+                    <SpeedOutlinedIcon sx={{ fontSize: 21 }} />
+                  )}
+                </IconButton>
+              </Tooltip>
+            </Box>
           </CardContent>
         </Card>
       </Box>

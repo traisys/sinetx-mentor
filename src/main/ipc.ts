@@ -8,7 +8,11 @@ import {
   detectCaptureEnvironment,
   listCaptureAdapters
 } from './engines/capture';
-import { NetworkDiagnosticsManager, NetworkTelemetryCollector } from './engines/network';
+import {
+  NetworkDiagnosticsManager,
+  NetworkTelemetryCollector,
+  SpeedTestEngine
+} from './engines/network';
 import { NetworkScannerManager, detectLocalSubnets } from './engines/scanner';
 import { ConnectionMonitorEngine } from './engines/connections';
 import { TopologyManager } from './engines/topology';
@@ -115,6 +119,7 @@ let snapshotState: SystemInformation | null = null;
 let captureManager: CaptureManager | null = null;
 let telemetryCollector: NetworkTelemetryCollector | null = null;
 let networkDiagnostics: NetworkDiagnosticsManager | null = null;
+let speedTestEngine: SpeedTestEngine | null = null;
 let networkScanner: NetworkScannerManager | null = null;
 let connectionMonitor: ConnectionMonitorEngine | null = null;
 let wirelessAnalyzer: WirelessAnalyzerEngine | null = null;
@@ -210,6 +215,7 @@ export async function shutdownCapture(): Promise<void> {
   await Promise.all([
     captureManager ? captureManager.shutdown() : Promise.resolve(),
     networkDiagnostics ? networkDiagnostics.shutdown() : Promise.resolve(),
+    speedTestEngine ? speedTestEngine.shutdown() : Promise.resolve(),
     networkScanner ? networkScanner.shutdown() : Promise.resolve(),
     localProxy ? localProxy.stop() : Promise.resolve(),
     consoleEngine ? consoleEngine.shutdown() : Promise.resolve()
@@ -219,6 +225,7 @@ export async function shutdownCapture(): Promise<void> {
 export function shutdownCaptureSync(): void {
   captureManager?.shutdownSync();
   networkDiagnostics?.shutdownSync();
+  speedTestEngine?.shutdownSync();
   networkScanner?.shutdownSync();
   localProxy?.shutdownSync();
   consoleEngine?.shutdownSync();
@@ -254,6 +261,16 @@ export function registerIpcHandlers(getWindow: () => BrowserWindow | null): void
       const win = getWindow();
       if (win && !win.isDestroyed()) {
         win.webContents.send(IPC_EVENTS.netTracerouteEvent, event);
+      }
+    },
+    onLog: (message) => appendLog(message)
+  });
+
+  speedTestEngine = new SpeedTestEngine({
+    onEvent: (event) => {
+      const win = getWindow();
+      if (win && !win.isDestroyed()) {
+        win.webContents.send(IPC_EVENTS.netSpeedTestEvent, event);
       }
     },
     onLog: (message) => appendLog(message)
@@ -629,6 +646,16 @@ export function registerIpcHandlers(getWindow: () => BrowserWindow | null): void
   ipcMain.handle(IPC_CHANNELS.netRoutingTable, async () => {
     if (!networkDiagnostics) throw new Error('Network diagnostics manager is not initialised.');
     return networkDiagnostics.getRoutingTable();
+  });
+
+  ipcMain.handle(IPC_CHANNELS.netSpeedTestStart, async () => {
+    if (!speedTestEngine) throw new Error('Speed test engine is not initialised.');
+    return speedTestEngine.start();
+  });
+
+  ipcMain.handle(IPC_CHANNELS.netSpeedTestStop, async () => {
+    if (!speedTestEngine) throw new Error('Speed test engine is not initialised.');
+    return speedTestEngine.stop();
   });
 
   ipcMain.handle(IPC_CHANNELS.scannerSubnets, async () => detectLocalSubnets());

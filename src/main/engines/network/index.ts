@@ -3,3 +3,4 @@ export {
   NetworkDiagnosticsManager,
   type NetworkDiagnosticsCallbacks
 } from './diagnosticsEngine';
+export { SpeedTestEngine, type SpeedTestCallbacks } from './speedTestEngine';

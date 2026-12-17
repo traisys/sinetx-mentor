@@ -34,6 +34,8 @@ export const IPC_CHANNELS = {
   netIpConfig: 'net:ipConfig',
   netArpTable: 'net:arpTable',
   netRoutingTable: 'net:routingTable',
+  netSpeedTestStart: 'net:speedTestStart',
+  netSpeedTestStop: 'net:speedTestStop',
   scannerSubnets: 'scanner:subnets',
   scannerStart: 'scanner:start',
   scannerStop: 'scanner:stop',
@@ -109,6 +111,7 @@ export const IPC_EVENTS = {
   captureState: 'capture:state',
   netPingEvent: 'net:pingEvent',
   netTracerouteEvent: 'net:tracerouteEvent',
+  netSpeedTestEvent: 'net:speedTestEvent',
   scannerEvent: 'scanner:event',
   consoleOutput: 'console:output'
 } as const;

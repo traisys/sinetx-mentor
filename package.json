@@ -1,6 +1,6 @@
 {
   "name": "sinetx-mentor",
-  "version": "1.7.1",
+  "version": "1.7.4",
   "description": "SiNETx Mentor — Network Analysis & AI Mentor Studio. Modular Windows desktop application for live packet capture, protocol analysis, network diagnostics, and interactive AI-assisted sysadmin mentoring.",
   "private": true,
   "author": "BavaNET / AI BavaAgents",

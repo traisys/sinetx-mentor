@@ -10,7 +10,7 @@ export const APP_CONFIG = {
   /** Application identifier matching `package.json` -> `build.appId`. */
   appId: 'com.bavanet.sinetx.mentor',
   /** Fallback version when running outside packaged Electron (`app.getVersion()`). */
-  version: '1.7.1',
+  version: '1.7.4',
   /** Local SQLite database filename stored inside Electron's `userData` directory. */
   databaseFileName: 'sinetx-mentor.sqlite',
   /** Application log filename stored inside Electron's `logs` directory. */

@@ -144,3 +144,17 @@ export interface RouteTableEntry {
   routeMetric: number;
   addressFamily: 'IPv4' | 'IPv6';
 }
+
+export type SpeedTestPhase = 'idle' | 'ping' | 'download' | 'upload' | 'done' | 'error';
+
+export interface SpeedTestProgressEvent {
+  sessionId: string;
+  phase: SpeedTestPhase;
+  pingMs: number | null;
+  downloadMbps: number | null;
+  uploadMbps: number | null;
+  progressPercent: number;
+  serverLabel?: string;
+  completedAt?: string;
+  error?: string;
+}
