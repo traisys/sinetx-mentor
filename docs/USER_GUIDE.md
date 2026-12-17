@@ -1,12 +1,12 @@
-# SiNETx `v1.0.0` — Operator User Guide
+# Mentorium (evolved from SiNETx) — Operator User Guide
 
-This concise handbook covers practical day-to-day workflows in **SiNETx — Network Analysis Studio** for Windows 10/11 network engineers and BavaNET lab operators.
+This concise handbook covers practical day-to-day workflows in **Mentorium — Intelligent IT Learning Studio** for Windows 10/11 network engineers, sysadmins, and learners.
 
 ---
 
 ## 1. First Launch & Capture Tooling Setup
 
-1. Launch **SiNETx** (installed via `SiNETx-Setup-1.0.0-x64.exe` or run directly via `SiNETx-Portable-1.0.0-x64.exe`).
+1. Launch **Mentorium** (installed via `Mentorium-Setup-1.7.5-x64.exe` or run directly via `Mentorium-Portable-1.7.5-x64.exe`).
 2. Open **Settings** (bottom of the left sidebar):
    - Choose **Color Theme** (`Light`, `Dark`, or `System`) and **Interface Language** (`English` or `Русский`). Both persist automatically in local SQLite.
    - Check the **Capture Engine (Npcap / Wireshark)** card. If `Npcap`, `TShark`, and `Dumpcap` are green (`Ready`), live packet capture is available without administrator prompts. If Wireshark is installed in a non-default directory, enter the folder path and click **Save Path**.

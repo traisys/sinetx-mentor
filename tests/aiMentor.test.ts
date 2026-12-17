@@ -1,8 +1,9 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { AppDatabase } from '../src/main/database';
+import { migrateLegacyUserData } from '../src/main/dataMigration';
 import {
   buildMentorSystemPrompt,
   extractWikiTitleFromAnswer,
@@ -43,14 +44,14 @@ describe('AI Mentor utilities & SQLite settings persistence (v1.5.0)', () => {
 
   it('builds localized mentor system prompts with active workspace context and custom instructions', () => {
     const ruPrompt = buildMentorSystemPrompt('ru', 'powershell-console', 'ПК в домене AD');
-    expect(ruPrompt).toContain('SiNETx Mentor');
+    expect(ruPrompt).toContain('Mentorium');
     expect(ruPrompt).toContain('Консоль PowerShell');
     expect(ruPrompt).toContain('Живая Лупа');
     expect(ruPrompt).toContain('ПК в домене AD');
     expect(ruPrompt).toContain('на русском языке');
 
     const enPrompt = buildMentorSystemPrompt('en', 'packet-analyzer', 'Lab LAN with Dell Server');
-    expect(enPrompt).toContain('SiNETx Mentor');
+    expect(enPrompt).toContain('Mentorium');
     expect(enPrompt).toContain('Packet Analyzer');
     expect(enPrompt).toContain('Visual Loupe');
     expect(enPrompt).toContain('Lab LAN with Dell Server');
@@ -166,6 +167,51 @@ describe('AI Mentor utilities & SQLite settings persistence (v1.5.0)', () => {
       db.close();
     } finally {
       rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('non-destructively migrates SQLite DB and mentor-media files from sinetx-mentor to mentorium', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'mentorium-migration-test-'));
+    const legacyDir = join(root, 'sinetx-mentor');
+    const targetDir = join(root, 'mentorium');
+    try {
+      mkdirSync(join(legacyDir, 'mentor-media'), { recursive: true });
+      const legacyDb = await AppDatabase.open(legacyDir, undefined, join(legacyDir, 'sinetx-mentor.sqlite'));
+      legacyDb.saveAiMentorSettingsRaw({
+        provider: 'gemini',
+        model: 'gemini-3.5-flash-lite',
+        apiKeyEnc: 'encrypted-placeholder',
+        apiKeyEncrypted: false,
+        customInstructions: 'Keep short'
+      });
+      legacyDb.upsertMentorWikiEntry({
+        category: 'saved',
+        title: 'Migrated Wiki Topic',
+        contentMarkdown: 'Preserved explanation',
+        sourceType: 'chat'
+      });
+      legacyDb.close();
+      writeFileSync(join(legacyDir, 'mentor-media', 'img-1.jpg'), 'fake-jpeg-bytes');
+
+      const res = migrateLegacyUserData(targetDir, 'mentorium.sqlite');
+      expect(res.migratedDb).toBe(true);
+      expect(res.copiedMediaFiles).toBe(1);
+
+      const migratedDb = await AppDatabase.open(targetDir, undefined, join(targetDir, 'mentorium.sqlite'));
+      expect(migratedDb.getAiMentorSettingsRaw().customInstructions).toBe('Keep short');
+      expect(migratedDb.getMentorKnownTopicTitles()).toContain('Migrated Wiki Topic');
+      migratedDb.close();
+
+      expect(readFileSync(join(targetDir, 'mentor-media', 'img-1.jpg'), 'utf8')).toBe('fake-jpeg-bytes');
+      // Original legacy file must remain untouched
+      expect(readFileSync(join(legacyDir, 'mentor-media', 'img-1.jpg'), 'utf8')).toBe('fake-jpeg-bytes');
+
+      // Re-running migration must not overwrite existing mentorium.sqlite
+      const secondRun = migrateLegacyUserData(targetDir, 'mentorium.sqlite');
+      expect(secondRun.migratedDb).toBe(false);
+      expect(secondRun.copiedMediaFiles).toBe(0);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
     }
   });
 });

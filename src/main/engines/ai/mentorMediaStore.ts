@@ -7,7 +7,7 @@ const SAFE_MEDIA_FILE_RE = /^img-[a-zA-Z0-9_-]+\.(jpg|png)$/;
 
 /**
  * Lightweight local media store for AI Mentor screenshots.
- * Keeps `sinetx-mentor.sqlite` tiny and fast by storing compressed JPEG files
+ * Keeps `mentorium.sqlite` tiny and fast by storing compressed JPEG files
  * inside `<userData>/mentor-media/` and saving only a short `media://...`
  * reference inside SQLite.
  */

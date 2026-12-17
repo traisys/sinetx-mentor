@@ -250,7 +250,7 @@ describe('Network Security, History Diff & Technical Reports (v0.9.0)', () => {
     expect(csvOut.startsWith('\uFEFFID,LastSeenAt,Severity')).toBe(true);
     const htmlOut = renderTechnicalReportHtml(bundle);
     expect(htmlOut).toContain('<!DOCTYPE html>');
-    expect(htmlOut).toContain('SiNET<span>x</span>');
+    expect(htmlOut).toContain('MENTOR<span>IUM</span>');
 
     db2.clearSecurityEvents(true);
     expect(db2.listSecurityEvents(50)).toHaveLength(1);

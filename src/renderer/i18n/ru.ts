@@ -2,7 +2,7 @@ import type { TranslationDictionary } from './en';
 
 export const RU_TRANSLATIONS: TranslationDictionary = {
   // Shell & Navigation
-  'app.subtitle': 'Сетевой анализ и AI-Ментор',
+  'app.subtitle': 'Интеллектуальная IT-студия обучения',
   'nav.section': 'РАБОЧАЯ ОБЛАСТЬ',
   'nav.dashboard': 'Обзор сети',
   'nav.packetAnalyzer': 'Анализатор пакетов',
@@ -151,9 +151,9 @@ export const RU_TRANSLATIONS: TranslationDictionary = {
     'Максимальное число пакетов в таблице для контроля потребления ОЗУ.',
   'settings.capture.saveBuffer': 'Применить',
   'settings.capture.guidance':
-    'SiNETx использует установленные в системе Npcap и Wireshark без их скрытого встраивания. Для захвата без запроса UAC установите Npcap с доступом для обычных пользователей.',
+    'Mentorium использует установленные в системе Npcap и Wireshark без их скрытого встраивания. Для захвата без запроса UAC установите Npcap с доступом для обычных пользователей.',
   'settings.diagnostics.heading': 'САМОДИАГНОСТИКА И СРЕДА ВЫПОЛНЕНИЯ',
-  'settings.about.heading': 'О ПРИЛОЖЕНИИ SINETX',
+  'settings.about.heading': 'О ПРИЛОЖЕНИИ MENTORIUM',
   'settings.about.meta': 'Electron {electron} · Node.js {node} · Chromium {chromium}',
   'settings.about.mode':
     'Режим запуска: {mode} · Тема, язык, настройки захвата и геометрия окна сохраняются локально в SQLite.',
@@ -418,7 +418,7 @@ export const RU_TRANSLATIONS: TranslationDictionary = {
   'wifi.scanning': 'Сканирование...',
   'wifi.status.noAdapterTitle': 'Беспроводной адаптер Wi-Fi не обнаружен',
   'wifi.status.noAdapterBody':
-    'Windows не обнаружила Wi-Fi интерфейс на этом ПК. Подключите Wi-Fi адаптер (или запустите SiNETx на ноутбуке) и нажмите «Сканировать Wi-Fi».',
+    'Windows не обнаружила Wi-Fi интерфейс на этом ПК. Подключите Wi-Fi адаптер (или запустите Mentorium на ноутбуке) и нажмите «Сканировать Wi-Fi».',
   'wifi.status.serviceStoppedTitle': 'Служба автонастройки WLAN (WlanSvc) остановлена',
   'wifi.status.serviceStoppedBody':
     'Запустите службу WlanSvc в службах Windows и повторите сканирование.',
@@ -558,7 +558,7 @@ export const RU_TRANSLATIONS: TranslationDictionary = {
   'http.pcap.emptyTls': 'TLS SNI handshake в активном захвате не найдены.',
   'http.proxy.noticeTitle': 'Локальный loopback-прокси с явным запуском (только 127.0.0.1)',
   'http.proxy.noticeBody':
-    'По умолчанию остановлен. SiNETx не изменяет системный прокси Windows и не устанавливает корневые сертификаты CA. Направьте тестовый клиент вручную (напр. curl -x http://127.0.0.1:{port} ...).',
+    'По умолчанию остановлен. Mentorium не изменяет системный прокси Windows и не устанавливает корневые сертификаты CA. Направьте тестовый клиент вручную (напр. curl -x http://127.0.0.1:{port} ...).',
   'http.proxy.portLabel': 'Порт loopback',
   'http.proxy.start': 'Запустить прокси',
   'http.proxy.stop': 'Остановить прокси',
@@ -849,7 +849,7 @@ export const RU_TRANSLATIONS: TranslationDictionary = {
   'ai.chat.notConfiguredTitle': 'Подключите ваш Gemini API-ключ',
   'ai.chat.notConfiguredDesc': 'Добавьте ключ Google Gemini API в Настройках, чтобы задавать вопросы по сетям, протоколам, PowerShell и Windows.',
   'ai.chat.goToSettings': 'Открыть Настройки',
-  'ai.chat.welcome': 'Спроси о любом протоколе, сетевой технологии, команде PowerShell или о том, что сейчас видишь в SiNETx Mentor.',
+  'ai.chat.welcome': 'Спроси о любом протоколе, сетевой технологии, команде PowerShell или о том, что сейчас видишь в Mentorium.',
   'ai.chat.quick1': 'Объясни Get-NetRoute и метрики маршрутов',
   'ai.chat.quick2': 'В чём разница между ARP, DNS и mDNS?',
   'ai.chat.quick3': 'Как посмотреть открытые порты TCP в PowerShell?',
@@ -913,7 +913,7 @@ export const RU_TRANSLATIONS: TranslationDictionary = {
   'error.loadState': 'Не удалось загрузить состояние приложения: {reason}',
   'error.actionFailed': 'Ошибка операции: {reason}',
   'error.boundary.title': 'В модуле произошла непредвиденная ошибка',
-  'error.boundary.desc': 'Остальные разделы SiNETx продолжают работать. Нажмите ниже для перезагрузки экрана или переключитесь на другой модуль.',
+  'error.boundary.desc': 'Остальные разделы Mentorium продолжают работать. Нажмите ниже для перезагрузки экрана или переключитесь на другой модуль.',
   'error.boundary.reload': 'Перезагрузить раздел',
   'common.loadingView': 'Загрузка модуля...'
 };

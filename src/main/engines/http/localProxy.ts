@@ -113,13 +113,13 @@ export class LocalHttpProxyServer {
         : new URL(rawUrl, `http://${hostHeader || 'localhost'}`);
     } catch {
       clientRes.writeHead(400, { 'Content-Type': 'text/plain' });
-      clientRes.end('SiNETx Proxy: Invalid request URL.');
+      clientRes.end('Mentorium Proxy: Invalid request URL.');
       return;
     }
 
     if (targetUrl.protocol !== 'http:') {
       clientRes.writeHead(400, { 'Content-Type': 'text/plain' });
-      clientRes.end('SiNETx Proxy: Use CONNECT for HTTPS targets.');
+      clientRes.end('Mentorium Proxy: Use CONNECT for HTTPS targets.');
       return;
     }
 
@@ -181,7 +181,7 @@ export class LocalHttpProxyServer {
         if (!clientRes.headersSent) {
           clientRes.writeHead(502, { 'Content-Type': 'text/plain' });
         }
-        clientRes.end(`SiNETx Proxy Error: ${err.message}`);
+        clientRes.end(`Mentorium Proxy Error: ${err.message}`);
         this.seq += 1;
         this.pushEntry({
           id: `px-${Date.now()}-${this.seq}`,

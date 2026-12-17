@@ -29,8 +29,6 @@ import HelpOutlineOutlinedIcon from '@mui/icons-material/HelpOutlineOutlined';
 import SearchOutlinedIcon from '@mui/icons-material/SearchOutlined';
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 import AutoStoriesOutlinedIcon from '@mui/icons-material/AutoStoriesOutlined';
-import logoDarkUrl from './assets/LogoDark.png';
-import logoWhiteUrl from './assets/LogoWhite.png';
 import { I18nProvider, useI18n } from './i18n';
 import { buildTheme } from './theme';
 import { AppShell, type NavItem, useThemeMode } from './shell';
@@ -162,10 +160,10 @@ const INITIAL_CAPTURE_STATUS: CaptureStatusSnapshot = {
 
 function readInitialSidebarCollapsed(): boolean {
   try {
-    return (
-      typeof window !== 'undefined' &&
-      window.localStorage.getItem(APP_CONFIG.sidebarStorageKey) === '1'
-    );
+    if (typeof window === 'undefined') return false;
+    const current = window.localStorage.getItem(APP_CONFIG.sidebarStorageKey);
+    if (current !== null) return current === '1';
+    return window.localStorage.getItem('sinetx.sidebarCollapsed') === '1';
   } catch {
     return false;
   }
@@ -966,12 +964,38 @@ function AppContent() {
   );
 
   const titleBarLogo = (
-    <Box
-      component="img"
-      src={resolvedTheme === 'dark' ? logoDarkUrl : logoWhiteUrl}
-      alt={APP_NAME}
-      sx={{ height: 18, width: 'auto', display: 'block', userSelect: 'none' }}
-    />
+    <Typography
+      component="div"
+      aria-label={APP_NAME}
+      sx={{
+        display: 'inline-flex',
+        alignItems: 'baseline',
+        fontWeight: 600,
+        fontSize: '1.08rem',
+        letterSpacing: '0.03em',
+        lineHeight: 1,
+        userSelect: 'none'
+      }}
+    >
+      <Box
+        component="span"
+        sx={{ color: resolvedTheme === 'dark' ? '#3b82f6' : '#2563eb' }}
+      >
+        MENTOR
+      </Box>
+      <Box
+        component="span"
+        sx={{ color: resolvedTheme === 'dark' ? '#f8fafc' : '#64748b' }}
+      >
+        I
+      </Box>
+      <Box
+        component="span"
+        sx={{ color: resolvedTheme === 'dark' ? '#ec228b' : '#db2777' }}
+      >
+        UM
+      </Box>
+    </Typography>
   );
 
   const statusCaptureText = captureStatus.openedFileName

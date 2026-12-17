@@ -150,7 +150,7 @@ export function renderTechnicalReportHtml(bundle: TechnicalReportBundle): string
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<title>SiNETx Technical Security Report</title>
+<title>Mentorium Technical Security Report</title>
 <style>
   * { box-sizing: border-box; }
   body { font-family: "Segoe UI", Arial, sans-serif; color: #0F172A; background: #FFFFFF; margin: 0; padding: 28px; font-size: 12px; line-height: 1.45; }
@@ -175,8 +175,8 @@ export function renderTechnicalReportHtml(bundle: TechnicalReportBundle): string
 <body>
   <div class="header">
     <div>
-      <div class="brand">SiNET<span>x</span> — Technical Security &amp; Network Report</div>
-      <div style="color:#475569;font-size:11px;">Network Analysis Studio · BavaNET / AI BavaAgents</div>
+      <div class="brand">MENTOR<span>IUM</span> — Technical Security &amp; Network Report</div>
+      <div style="color:#475569;font-size:11px;">Intelligent IT Learning Studio · BavaNET / AI BavaAgents</div>
     </div>
     <div class="meta">
       <div><strong>Host:</strong> ${escapeHtml(bundle.hostComputerName)}</div>
@@ -240,7 +240,7 @@ export function renderTechnicalReportHtml(bundle: TechnicalReportBundle): string
   </table>
 
   <div class="footer">
-    <span>Generated locally by SiNETx v${escapeHtml(bundle.applicationVersion)} (zero external telemetry).</span>
+    <span>Generated locally by Mentorium v${escapeHtml(bundle.applicationVersion)} (zero external telemetry).</span>
     <span>Schema: sinetx/technical-report v1</span>
   </div>
 </body>

@@ -537,7 +537,7 @@ export function registerIpcHandlers(getWindow: () => BrowserWindow | null): void
     }
     const { canceled, filePath } = await dialog.showSaveDialog(win, {
       title: 'Save Capture File',
-      defaultPath: `sinetx-capture-${Date.now()}.pcapng`,
+      defaultPath: `mentorium-capture-${Date.now()}.pcapng`,
       filters: [
         { name: 'Wireshark / PCAPNG Capture', extensions: ['pcapng'] },
         { name: 'Legacy PCAP Capture', extensions: ['pcap'] }
@@ -855,17 +855,17 @@ export function registerIpcHandlers(getWindow: () => BrowserWindow | null): void
     const isSvg = rawFormat === 'svg';
     const { canceled, filePath } = await dialog.showSaveDialog(win, {
       title: isSvg ? 'Export Topology Diagram (SVG)' : 'Export Topology Layout (JSON)',
-      defaultPath: `sinetx-topology-${Date.now()}.${isSvg ? 'svg' : 'json'}`,
+      defaultPath: `mentorium-topology-${Date.now()}.${isSvg ? 'svg' : 'json'}`,
       filters: isSvg
         ? [{ name: 'Scalable Vector Graphics (*.svg)', extensions: ['svg'] }]
-        : [{ name: 'SiNETx Topology JSON (*.json)', extensions: ['json'] }]
+        : [{ name: 'Mentorium Topology JSON (*.json)', extensions: ['json'] }]
     });
     if (canceled || !filePath) {
       return { ok: false, message: 'Export cancelled.' };
     }
     const resolvedTheme = resolveTheme(db().getState().theme);
     const content = isSvg
-      ? renderTopologySvg(graph, { title: 'SiNETx — Network Topology', dark: resolvedTheme === 'dark' })
+      ? renderTopologySvg(graph, { title: 'Mentorium — Network Topology', dark: resolvedTheme === 'dark' })
       : serializeTopologyJson(graph);
     await writeTextFile(filePath, content);
     appendLog(`Topology exported (${rawFormat}): ${filePath} (${graph.nodes.length} nodes)`);
@@ -1030,7 +1030,7 @@ export function registerIpcHandlers(getWindow: () => BrowserWindow | null): void
             : format === 'csv'
               ? 'csv'
               : 'json';
-      const prefix = format === 'incident-dataset' ? 'sinetx-incidents' : 'sinetx-technical-report';
+      const prefix = format === 'incident-dataset' ? 'mentorium-incidents' : 'mentorium-technical-report';
       const filterName =
         format === 'pdf'
           ? 'PDF Report (*.pdf)'
@@ -1041,7 +1041,7 @@ export function registerIpcHandlers(getWindow: () => BrowserWindow | null): void
               : 'JSON Report (*.json)';
 
       const { canceled, filePath } = await dialog.showSaveDialog(win, {
-        title: `Export SiNETx Report (${format.toUpperCase()})`,
+        title: `Export Mentorium Report (${format.toUpperCase()})`,
         defaultPath: `${prefix}-${Date.now()}.${ext}`,
         filters: [{ name: filterName, extensions: [ext] }]
       });
@@ -1143,9 +1143,9 @@ export function registerIpcHandlers(getWindow: () => BrowserWindow | null): void
     const win = getWindow();
     if (!win) throw new Error('No application window is available.');
     const { canceled, filePath } = await dialog.showSaveDialog(win, {
-      title: 'Export SiNETx Knowledge Base (JSON)',
-      defaultPath: `sinetx-knowledge-base-${Date.now()}.json`,
-      filters: [{ name: 'SiNETx Knowledge Base (*.json)', extensions: ['json'] }]
+      title: 'Export Mentorium Knowledge Base (JSON)',
+      defaultPath: `mentorium-knowledge-base-${Date.now()}.json`,
+      filters: [{ name: 'Mentorium Knowledge Base (*.json)', extensions: ['json'] }]
     });
     if (canceled || !filePath) {
       return { ok: false, message: 'Export cancelled.' };
@@ -1160,9 +1160,9 @@ export function registerIpcHandlers(getWindow: () => BrowserWindow | null): void
     const win = getWindow();
     if (!win) throw new Error('No application window is available.');
     const { canceled, filePaths } = await dialog.showOpenDialog(win, {
-      title: 'Import SiNETx Knowledge Base (JSON)',
+      title: 'Import Mentorium Knowledge Base (JSON)',
       properties: ['openFile'],
-      filters: [{ name: 'SiNETx Knowledge Base (*.json)', extensions: ['json'] }]
+      filters: [{ name: 'Mentorium Knowledge Base (*.json)', extensions: ['json'] }]
     });
     if (canceled || filePaths.length === 0) {
       return { ok: false, canceled: true, importedCount: 0, message: 'Import cancelled.' };

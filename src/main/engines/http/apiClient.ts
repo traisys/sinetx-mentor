@@ -119,7 +119,7 @@ export async function executeApiRequest(options: ApiRequestOptions): Promise<Api
     headerMap['Content-Length'] = String(bodyBuffer.byteLength);
   }
   if (!Object.keys(headerMap).some((k) => k.toLowerCase() === 'user-agent')) {
-    headerMap['User-Agent'] = 'SiNETx-API-Analyzer/0.8';
+    headerMap['User-Agent'] = 'Mentorium-API-Analyzer/1.7';
   }
 
   const timeoutMs = Math.max(1000, Math.min(30000, Math.round(options.timeoutMs ?? 10000)));

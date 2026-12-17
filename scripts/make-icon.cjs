@@ -216,5 +216,5 @@ writeFileSync(join(buildDir, 'icon.ico'), encodeIco(images));
 writeFileSync(join(buildDir, 'icon.png'), images[images.length - 1].png);
 
 console.log(
-  `SiNETx icons written from design/Icon.png (${source.width}x${source.height}): ${SIZES.join(', ')} px`
+  `Mentorium icons written from design/Icon.png (${source.width}x${source.height}): ${SIZES.join(', ')} px`
 );

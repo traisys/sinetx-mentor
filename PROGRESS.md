@@ -1,14 +1,14 @@
-# Development Progress Log — SiNETx Mentor
+# Development Progress Log — Mentorium
 
 ## Project state
 
 | Field | Value |
 | --- | --- |
-| Project | `SiNETx Mentor` (`SiNETx Mentor — Network Analysis & AI Mentor Studio`) |
-| Active milestone | `1.7.1` (Mentor Media JPEG Store, Wiki Screenshots, PowerShell-to-Mentor Bridge & Modular Refactoring) |
-| Last verified milestone | `v1.7.1` local build verified (`142/142` Vitest across `30/30` files, `102` IPC channels/events, stamped `SiNETx Mentor.exe` + NSIS & Portable EXE) |
-| Overall status | `v1.7.1` complete — ready for owner verification and commit |
-| Next concrete action | Owner test of `PowerShell Console -> Explain with AI Mentor`, Wiki screenshots (`mentor-media/*.jpg`), and commit |
+| Project | `Mentorium` (`Mentorium — Intelligent IT Learning Studio`, previously `SiNETx Mentor`) |
+| Active milestone | `1.7.5` (Rebrand to Mentorium, Tri-Color `MENTORIUM` TitleBar Wordmark & Safe User Data Migration) |
+| Last verified milestone | `v1.7.5` local build verified (`143/143` Vitest across `30/30` files, `102` IPC channels/events, stamped `Mentorium.exe` + `Mentorium-Setup-1.7.5-x64.exe` & `Mentorium-Portable-1.7.5-x64.exe`) |
+| Overall status | `v1.7.5` complete — ready for owner verification and manual commit |
+| Next concrete action | Owner interactive test of `Mentorium-Setup-1.7.5-x64.exe`, auto-migration from `%APPDATA%\sinetx-mentor`, and `git commit` |
 
 ## Completed Releases
 
@@ -22,7 +22,8 @@
 | `v1.5.0` | SiNETx Mentor Rebrand, Gemini API Connector & Floating AI Mentor Chat | **COMPLETE (Local Build Verified)** | `141/141` tests (`30/30` files), `92` IPC channels/events, `renderer-check.cjs` (`ok: true`, `0` console errors), `safeStorage`-encrypted Gemini API key, live model loader + connection test in Settings, floating AI Mentor chat widget with PowerShell Console handoff & token counter, `SiNETx-Mentor-Setup-1.5.0-x64.exe` & `SiNETx-Mentor-Portable-1.5.0-x64.exe` |
 | `v1.6.0` | Live Visual Loupe, Vision Prompt Rules, Custom Instructions & Rich Chat UI | **COMPLETE (Local Build Verified)** | `141/141` tests (`30/30` files), `93` IPC channels/events (`ai:loupe:capture`), TitleBar `🔍 Loupe` + `Ctrl+Shift+L` overlay with click/drag capture + quick prompt popover, Vision-specific anti-UI-fluff system instructions, editable Custom Mentor Instructions in Settings, `Ctrl+V` clipboard image paste, inline Markdown bold/code rendering, `SiNETx-Mentor-Setup-1.6.0-x64.exe` & `SiNETx-Mentor-Portable-1.6.0-x64.exe` |
 | `v1.7.0` | AI Mentor Wiki Glossary, Auto Chat History, Adaptive Memory & JSONL Export | **COMPLETE (Local Build Verified)** | `102` IPC channels/events, lazy `ai-mentor` chunk (`14.77 kB`), 18 built-in offline networking/Windows Wiki articles + SQLite `mentor_wiki_entries` & `mentor_chat_sessions`, one-click Save-to-Wiki from chat, auto-saved chat history with Continue-in-Chat, adaptive known-topics prompt memory, JSONL/JSON dataset export, full Markdown (`###`/`---`/`**`/`code`), `SiNETx-Mentor-Setup-1.7.0-x64.exe` & `SiNETx-Mentor-Portable-1.7.0-x64.exe` |
-| `v1.7.1` | Media Store JPEG Offload, Wiki Screenshots, PS-to-Mentor Bridge & Refactoring | **COMPLETE (Local Build Verified)** | `142/142` Vitest (`30/30` files), `102` IPC channels/events, externalized compressed JPEG media in `userData/mentor-media/`, Wiki entry screenshot persistence/preview, **Explain with AI Mentor** button in PowerShell Console, extracted `aiIpcHandlers.ts`, `AiMentorSettingsCard.tsx`, and `AiMentorFloatingDock.tsx`, `SiNETx-Mentor-Setup-1.7.1-x64.exe` & `SiNETx-Mentor-Portable-1.7.1-x64.exe` |
+| `v1.7.1`–`v1.7.4` | Media Store, PS Bridge, M-Icon & AUMID Fix | **COMPLETE (Committed)** | `142/142` Vitest (`30/30` files), `102` IPC channels/events, externalized `mentor-media/` JPEG store, Wiki screenshot preview, **Explain with AI Mentor** button in PowerShell Console, `M` app/installer icon, default Russian AI reply rule, Windows `AppUserModelId` fix |
+| `v1.7.5` | Rebrand to `Mentorium` (`Intelligent IT Learning Studio`) & Safe Data Migration | **COMPLETE (Local Build Verified)** | `143/143` Vitest (`30/30` files), `102` IPC channels/events, `com.bavanet.mentorium` AppID/AUMID, tri-color uppercase `MENTORIUM` TitleBar wordmark (`MENTOR` + `I` + `UM`), preserved `M` icon, non-destructive migration (`sinetx-mentor.sqlite` → `mentorium.sqlite` + `mentor-media/`), `Mentorium-Setup-1.7.5-x64.exe` & `Mentorium-Portable-1.7.5-x64.exe` |
 
 ## Open issues and blockers
 

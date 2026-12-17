@@ -1,6 +1,6 @@
 export const EN_TRANSLATIONS = {
   // Shell & Navigation
-  'app.subtitle': 'Network Analysis & AI Mentor Studio',
+  'app.subtitle': 'Intelligent IT Learning Studio',
   'nav.section': 'WORKSPACE',
   'nav.dashboard': 'Dashboard',
   'nav.packetAnalyzer': 'Packet Analyzer',
@@ -148,9 +148,9 @@ export const EN_TRANSLATIONS = {
     'Maximum packets retained in the live table to keep memory usage bounded.',
   'settings.capture.saveBuffer': 'Apply',
   'settings.capture.guidance':
-    'SiNETx detects installed Npcap and Wireshark binaries rather than bundling them. For capture without administrator prompts, install Npcap with standard-user access enabled.',
+    'Mentorium detects installed Npcap and Wireshark binaries rather than bundling them. For capture without administrator prompts, install Npcap with standard-user access enabled.',
   'settings.diagnostics.heading': 'APPLICATION SELF-TEST & RUNTIME',
-  'settings.about.heading': 'ABOUT SINETX',
+  'settings.about.heading': 'ABOUT MENTORIUM',
   'settings.about.meta': 'Electron {electron} · Embedded Node.js {node} · Chromium {chromium}',
   'settings.about.mode':
     'Execution mode: {mode} · Theme, language, capture preferences and window state are stored locally in SQLite.',
@@ -415,7 +415,7 @@ export const EN_TRANSLATIONS = {
   'wifi.scanning': 'Scanning...',
   'wifi.status.noAdapterTitle': 'No Wi-Fi adapter detected on this PC',
   'wifi.status.noAdapterBody':
-    'Windows reported no wireless network interface. Connect a Wi-Fi adapter (or run SiNETx on a Wi-Fi-enabled laptop) and click Scan Wi-Fi.',
+    'Windows reported no wireless network interface. Connect a Wi-Fi adapter (or run Mentorium on a Wi-Fi-enabled laptop) and click Scan Wi-Fi.',
   'wifi.status.serviceStoppedTitle': 'Windows WLAN AutoConfig service is stopped',
   'wifi.status.serviceStoppedBody':
     'Start the WlanSvc service in Windows Services and click Scan Wi-Fi again.',
@@ -555,7 +555,7 @@ export const EN_TRANSLATIONS = {
   'http.pcap.emptyTls': 'No TLS SNI handshakes found in the active capture.',
   'http.proxy.noticeTitle': 'Explicit-consent local loopback proxy (127.0.0.1 only)',
   'http.proxy.noticeBody':
-    'Stopped by default. SiNETx never modifies Windows system proxy settings and never installs root CA certificates. Configure your client (e.g. curl -x http://127.0.0.1:{port} ...) to route test traffic here.',
+    'Stopped by default. Mentorium never modifies Windows system proxy settings and never installs root CA certificates. Configure your client (e.g. curl -x http://127.0.0.1:{port} ...) to route test traffic here.',
   'http.proxy.portLabel': 'Loopback port',
   'http.proxy.start': 'Start Proxy',
   'http.proxy.stop': 'Stop Proxy',
@@ -846,7 +846,7 @@ export const EN_TRANSLATIONS = {
   'ai.chat.notConfiguredTitle': 'Connect your Gemini API key',
   'ai.chat.notConfiguredDesc': 'Add your Google Gemini API key in Settings to start asking questions about networks, protocols, PowerShell, and Windows.',
   'ai.chat.goToSettings': 'Open Settings',
-  'ai.chat.welcome': 'Ask me anything about networking, protocols, PowerShell commands, or what you see in SiNETx Mentor.',
+  'ai.chat.welcome': 'Ask me anything about networking, protocols, PowerShell commands, or what you see in Mentorium.',
   'ai.chat.quick1': 'Explain Get-NetRoute and route metrics',
   'ai.chat.quick2': 'Difference between ARP, DNS, and mDNS?',
   'ai.chat.quick3': 'How to check listening TCP ports in PowerShell?',
@@ -910,7 +910,7 @@ export const EN_TRANSLATIONS = {
   'error.loadState': 'Could not load application state: {reason}',
   'error.actionFailed': 'Operation failed: {reason}',
   'error.boundary.title': 'This module encountered an unexpected error',
-  'error.boundary.desc': 'The rest of SiNETx remains active. Click below to reload this view or switch to another module.',
+  'error.boundary.desc': 'The rest of Mentorium remains active. Click below to reload this view or switch to another module.',
   'error.boundary.reload': 'Reload View',
   'common.loadingView': 'Loading module...'
 } as const;

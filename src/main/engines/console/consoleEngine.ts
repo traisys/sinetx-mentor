@@ -444,10 +444,10 @@ export class PowerShellConsoleEngine {
     const innerScript = [
       '[Console]::OutputEncoding = [System.Text.Encoding]::UTF8',
       '$OutputEncoding = [System.Text.Encoding]::UTF8',
-      `$Host.UI.RawUI.WindowTitle = 'SiNETx Administrator PowerShell'`,
+      `$Host.UI.RawUI.WindowTitle = 'Mentorium Administrator PowerShell'`,
       pathSetup,
       `Set-Location -LiteralPath '${escapePsSingleQuoted(cwd)}'`,
-      `Write-Host '=== SiNETx Administrator PowerShell ===' -ForegroundColor Cyan`,
+      `Write-Host '=== Mentorium Administrator PowerShell ===' -ForegroundColor Cyan`,
       `Write-Host '${escapePsSingleQuoted(command)}' -ForegroundColor Yellow`,
       `Write-Host ''`,
       execBlock

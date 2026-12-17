@@ -2,6 +2,7 @@ import { BrowserWindow, app, dialog, nativeTheme, screen } from 'electron';
 import { join } from 'node:path';
 import { existsSync } from 'node:fs';
 import { AppDatabase } from './database';
+import { migrateLegacyUserData } from './dataMigration';
 import {
   TITLE_BAR_HEIGHT,
   applyWindowTheme,
@@ -114,10 +115,23 @@ if (process.platform === 'win32') {
 }
 
 async function bootstrap(): Promise<void> {
+  const userDataDir = app.getPath('userData');
+  try {
+    const migration = migrateLegacyUserData(userDataDir, APP_CONFIG.databaseFileName);
+    if (migration.migratedDb || migration.copiedMediaFiles > 0) {
+      appendLog(
+        `Legacy userData migrated from "${migration.sourceDir ?? 'unknown'}" (db=${migration.migratedDb}, mediaFiles=${migration.copiedMediaFiles})`
+      );
+    }
+  } catch (error) {
+    appendLog(
+      `Legacy userData migration warning: ${error instanceof Error ? error.message : String(error)}`
+    );
+  }
   appendLog(
     `Application start | version=${app.getVersion()} | electron=${process.versions.electron} | node=${process.versions.node} | packaged=${app.isPackaged}`
   );
-  const opened = await AppDatabase.open(app.getPath('userData'), resolveSqlWasmPath());
+  const opened = await AppDatabase.open(userDataDir, resolveSqlWasmPath());
   appDatabase = opened;
   setDatabase(opened);
   const state = opened.recordLaunch();

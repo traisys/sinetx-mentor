@@ -221,8 +221,8 @@ export function registerAiMentorIpcHandlers({
       const stamp = new Date().toISOString().slice(0, 10);
       const defaultName =
         format === 'jsonl'
-          ? `sinetx-mentor-dataset-${stamp}.jsonl`
-          : `sinetx-mentor-wiki-backup-${stamp}.json`;
+          ? `mentorium-dataset-${stamp}.jsonl`
+          : `mentorium-wiki-backup-${stamp}.json`;
 
       const { canceled, filePath } = await dialog.showSaveDialog(win, {
         title:
@@ -244,7 +244,7 @@ export function registerAiMentorIpcHandlers({
           ? serializeMentorDatasetJsonl(sessions, wikiEntries)
           : JSON.stringify(
               {
-                schema: 'sinetx-mentor/wiki-backup/v1',
+                schema: 'mentorium/wiki-backup/v1',
                 exportedAt: new Date().toISOString(),
                 wikiEntries: wikiEntries.filter((w) => w.sourceType !== 'builtin'),
                 sessions
