@@ -6,7 +6,7 @@ import {
   getNodesForView
 } from '../src/shared/windowsArchitectureData';
 import { buildMentorSystemPrompt, formatMentorContextBlock } from '../src/shared/aiUtils';
-import { runFirewallLiveCheck } from '../src/main/engines/windowsExplorer';
+import { runFirewallLiveCheck, runSubsystemLiveCheck } from '../src/main/engines/windowsExplorer';
 
 describe('Windows Architecture Explorer data & AI Mentor context (Stage B)', () => {
   it('has unique IDs, valid bilingual text, valid cross-references, and zero wmic commands', () => {
@@ -112,4 +112,44 @@ describe('Windows Architecture Explorer data & AI Mentor context (Stage B)', () 
     expect(snap.profiles.length).toBeGreaterThanOrEqual(3);
     expect(snap.rawSummaryText).toContain('Windows Firewall Live Check');
   }, 20000);
+
+  it('includes Boot & Recovery (6 blocks) and System Services & svchost (5 blocks) deep-dives (Stage E)', () => {
+    const bootFlow = getNodesForView('physical', 'phys-firmware');
+    expect(bootFlow.map((n) => n.id)).toEqual([
+      'boot-uefi',
+      'boot-esp',
+      'boot-bootmgr',
+      'boot-winload',
+      'boot-kernel',
+      'boot-winre'
+    ]);
+
+    const svcFlow = getNodesForView('architecture', 'system-services');
+    expect(svcFlow.map((n) => n.id)).toEqual([
+      'svc-wininit',
+      'svc-scm',
+      'svc-registry',
+      'svc-svchost',
+      'svc-events'
+    ]);
+  });
+
+  it('executes real read-only Live Checks for Boot, Services, and Networking on this Windows host', async () => {
+    const [boot, services, networking] = await Promise.all([
+      runSubsystemLiveCheck('boot'),
+      runSubsystemLiveCheck('services'),
+      runSubsystemLiveCheck('networking')
+    ]);
+    expect(boot.ok).toBe(true);
+    expect(boot.sections.length).toBeGreaterThanOrEqual(2);
+    expect(boot.rawSummaryText).toContain('Boot & Recovery Live Check');
+
+    expect(services.ok).toBe(true);
+    expect(services.sections.length).toBeGreaterThanOrEqual(2);
+    expect(services.rawSummaryText).toContain('System Services & svchost Live Check');
+
+    expect(networking.ok).toBe(true);
+    expect(networking.sections.length).toBeGreaterThanOrEqual(2);
+    expect(networking.rawSummaryText).toContain('Windows Networking Stack Live Check');
+  }, 30000);
 });

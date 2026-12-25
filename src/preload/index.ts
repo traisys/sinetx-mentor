@@ -566,7 +566,13 @@ const api: BavaApi = {
       ipcRenderer.removeListener(IPC_EVENTS.consoleOutput, handler);
     };
   },
-  runFirewallLiveCheck: () => ipcRenderer.invoke(IPC_CHANNELS.winExplorerFirewallCheck)
+  runFirewallLiveCheck: () => ipcRenderer.invoke(IPC_CHANNELS.winExplorerFirewallCheck),
+  runSubsystemLiveCheck: (kind) => {
+    if (kind !== 'boot' && kind !== 'services' && kind !== 'networking') {
+      return Promise.reject(new Error('Invalid subsystem live check kind.'));
+    }
+    return ipcRenderer.invoke(IPC_CHANNELS.winExplorerLiveCheck, kind);
+  }
 };
 
 contextBridge.exposeInMainWorld('bava', api);

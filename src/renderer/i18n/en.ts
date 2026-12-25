@@ -110,6 +110,24 @@ export const EN_TRANSLATIONS = {
   'winExplorer.liveCheck.tcpChip': 'Listening TCP: {count}',
   'winExplorer.liveCheck.capturedAt': 'Observed at {time} ({ms} ms · Read-Only)',
   'winExplorer.liveCheck.analyzeWithAi': 'Interpret with AI Mentor',
+  'winExplorer.servicesFlow.title': 'System Services & svchost.exe Architecture',
+  'winExplorer.servicesFlow.note':
+    'Functional chain from Session 0 bootstrap (wininit.exe) through SCM (services.exe), Registry config, split svchost.exe containers, and System Event Log diagnostics.',
+  'winExplorer.networkFlow.title': 'Windows Networking Stack (User → Kernel → NIC)',
+  'winExplorer.networkFlow.note':
+    'Functional stack connecting application sockets (Winsock/AFD.sys), tcpip.sys, DNS/DHCP services, and NDIS network adapter drivers.',
+  'winExplorer.bootFlow.title': 'Windows Boot & Recovery Chain (UEFI → Kernel → WinRE)',
+  'winExplorer.bootFlow.note':
+    'Step-by-step startup path from power-on UEFI firmware through GPT/EFI System Partition, Boot Manager/BCD, winload.efi, ntoskrnl.exe, and the WinRE recovery branch.',
+  'winExplorer.liveCheck.servicesTitle': 'Live Services & svchost Check — This PC',
+  'winExplorer.liveCheck.servicesSubtitle':
+    'Inspect running service counts, svchost.exe containers, core services, and recent SCM Event Log errors.',
+  'winExplorer.liveCheck.networkingTitle': 'Live Networking Stack Check — This PC',
+  'winExplorer.liveCheck.networkingSubtitle':
+    'Inspect active adapters, IPv4 addresses, Default Gateway, DNS servers, ARP cache, and TCP socket counts.',
+  'winExplorer.liveCheck.bootTitle': 'Live Boot & Recovery Check — This PC',
+  'winExplorer.liveCheck.bootSubtitle':
+    'Inspect UEFI/Secure Boot mode, system disk GPT style, EFI & Recovery partitions, and kernel Last Boot / Uptime.',
   'winExplorer.relatedBadge': 'Related',
   'winExplorer.simplifiedModelNote':
     'Conceptual layered model for engineering navigation. Click any block to inspect components, commands, and cross-links; click L2 on Executive, Security, or Networking to drill down.',

@@ -122,3 +122,25 @@ export interface FirewallLiveCheckSnapshot {
   rawSummaryText: string;
   error?: string;
 }
+
+export type SubsystemLiveCheckKind = 'boot' | 'services' | 'networking';
+
+export interface LiveCheckMetricChip {
+  label: string;
+  tone?: 'success' | 'warning' | 'error' | 'primary' | 'secondary' | 'default';
+}
+
+export interface LiveCheckSection {
+  title: LocalizedText;
+  items: LiveCheckMetricChip[];
+}
+
+export interface SubsystemLiveCheckSnapshot {
+  ok: boolean;
+  kind: SubsystemLiveCheckKind;
+  collectedAt: string;
+  durationMs: number;
+  sections: LiveCheckSection[];
+  rawSummaryText: string;
+  error?: string;
+}

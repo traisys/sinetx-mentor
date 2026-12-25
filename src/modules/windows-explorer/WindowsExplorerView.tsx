@@ -35,10 +35,12 @@ import {
 import type {
   FirewallLiveCheckSnapshot,
   LiveLabJumpTarget,
+  SubsystemLiveCheckSnapshot,
   WindowsArchNode,
   WindowsExplorerViewMode
 } from '../../shared/windowsArchitectureTypes';
 import { FirewallLiveCheckCard } from './FirewallLiveCheckCard';
+import { SubsystemLiveCheckCard } from './SubsystemLiveCheckCard';
 import { WindowsArchInspector } from './WindowsArchInspector';
 
 export interface WindowsExplorerViewProps {
@@ -71,6 +73,8 @@ export function WindowsExplorerView({
   const [selectedNodeId, setSelectedNodeId] = useState<string>('security-srm');
   const [liveFirewallSnapshot, setLiveFirewallSnapshot] =
     useState<FirewallLiveCheckSnapshot | null>(null);
+  const [liveSubsystemSnapshot, setLiveSubsystemSnapshot] =
+    useState<SubsystemLiveCheckSnapshot | null>(null);
 
   const drillParentId = drillPath.length > 0 ? drillPath[drillPath.length - 1] : null;
   const currentLevel = drillPath.length + 1;
@@ -89,7 +93,7 @@ export function WindowsExplorerView({
   );
 
   const visibleNodes = useMemo(
-    () => getNodesForView(viewMode, viewMode === 'architecture' ? (drillParentId ?? undefined) : undefined),
+    () => getNodesForView(viewMode, drillParentId ?? undefined),
     [viewMode, drillParentId]
   );
 
@@ -107,20 +111,27 @@ export function WindowsExplorerView({
   // Sync structured context to AI Mentor whenever selection, level, or live snapshot changes
   useEffect(() => {
     if (!onContextChange) return;
+    const activeLiveOutput =
+      drillParentId === 'sec-firewall' && liveFirewallSnapshot?.ok
+        ? liveFirewallSnapshot.rawSummaryText
+        : liveSubsystemSnapshot?.ok &&
+            ((drillParentId === 'phys-firmware' && liveSubsystemSnapshot.kind === 'boot') ||
+              (drillParentId === 'system-services' && liveSubsystemSnapshot.kind === 'services') ||
+              (drillParentId === 'networking-stack' && liveSubsystemSnapshot.kind === 'networking'))
+          ? liveSubsystemSnapshot.rawSummaryText
+          : undefined;
+
     onContextChange({
       domain: 'windows',
       view: viewMode,
-      level: liveFirewallSnapshot && drillParentId === 'sec-firewall' ? 4 : currentLevel,
+      level: activeLiveOutput ? 4 : currentLevel,
       subsystemId: activeParentNode?.id ?? selectedNode.id,
       subsystemTitle: activeParentNode ? loc(activeParentNode.title) : loc(selectedNode.title),
       componentId: selectedNode.id,
       componentTitle: loc(selectedNode.title),
       componentSummary: loc(selectedNode.shortSubtitle),
       relatedTechnologies: selectedNode.networkLinks?.map((l) => l.technology),
-      liveCheckOutput:
-        drillParentId === 'sec-firewall' && liveFirewallSnapshot?.ok
-          ? liveFirewallSnapshot.rawSummaryText
-          : undefined
+      liveCheckOutput: activeLiveOutput
     });
   }, [
     activeParentNode,
@@ -128,6 +139,7 @@ export function WindowsExplorerView({
     drillParentId,
     language,
     liveFirewallSnapshot,
+    liveSubsystemSnapshot,
     onContextChange,
     selectedNode,
     viewMode
@@ -152,10 +164,12 @@ export function WindowsExplorerView({
   };
 
   const handleDrillDown = (nodeId: string) => {
-    const children = getNodesForView('architecture', nodeId);
+    const parent = findArchNodeById(nodeId);
+    if (!parent) return;
+    const children = getNodesForView(parent.view, nodeId);
     if (children.length === 0) return;
-    setViewMode('architecture');
-    setDrillPath([...buildPathForParent(findArchNodeById(nodeId)?.parentId), nodeId]);
+    setViewMode(parent.view);
+    setDrillPath([...buildPathForParent(parent.parentId), nodeId]);
     setSelectedNodeId(children[0].id);
   };
 
@@ -185,6 +199,20 @@ export function WindowsExplorerView({
       language === 'ru'
         ? `Разбери реальные результаты read-only Live Check Windows Firewall с моего компьютера:\n\n${snap.rawSummaryText}\n\nОбъясни: всё ли в порядке со службами MpsSvc и BFE, какой профиль сейчас активен на интерфейсе, есть ли риски и какие 1–2 диагностические команды стоит знать дальше.`
         : `Interpret this real read-only Windows Firewall Live Check from my PC:\n\n${snap.rawSummaryText}\n\nExplain whether MpsSvc and BFE look healthy, which network profile is active on my interface, any risks, and 1-2 useful follow-up diagnostic commands.`;
+    onAskMentor(prompt);
+  };
+
+  const handleAnalyzeSubsystemLiveCheck = (snap: SubsystemLiveCheckSnapshot) => {
+    setLiveSubsystemSnapshot(snap);
+    const labelMap = {
+      boot: language === 'ru' ? 'Boot & Recovery (Загрузка и восстановление)' : 'Boot & Recovery',
+      services: language === 'ru' ? 'System Services & svchost (Службы Windows)' : 'System Services & svchost',
+      networking: language === 'ru' ? 'Windows Networking Stack (Сетевой стек)' : 'Windows Networking Stack'
+    };
+    const prompt =
+      language === 'ru'
+        ? `Разбери реальные результаты read-only Live Check подсистемы «${labelMap[snap.kind]}» с моего компьютера:\n\n${snap.rawSummaryText}\n\nОбъясни, что в этом срезе нормально, на что стоит обратить внимание и какие 1–2 безопасные команды полезно выполнить для углубления.`
+        : `Interpret this real read-only Live Check for "${labelMap[snap.kind]}" from my PC:\n\n${snap.rawSummaryText}\n\nExplain what looks healthy, anything worth noticing, and 1-2 safe read-only commands to explore further.`;
     onAskMentor(prompt);
   };
 
@@ -502,24 +530,94 @@ export function WindowsExplorerView({
             </Stack>
           )}
 
-          {viewMode === 'architecture' && activeParentNode && activeParentNode.id !== 'sec-firewall' && (
-            <Stack spacing={1.5}>
+          {viewMode === 'architecture' &&
+            activeParentNode &&
+            activeParentNode.id !== 'sec-firewall' &&
+            activeParentNode.id !== 'system-services' &&
+            activeParentNode.id !== 'networking-stack' && (
+              <Stack spacing={1.5}>
+                <Alert severity="info" variant="outlined" sx={{ py: 0.5 }}>
+                  <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                    {loc(activeParentNode.title)}
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary">
+                    {loc(activeParentNode.purpose)}
+                  </Typography>
+                </Alert>
+
+                <Grid container spacing={1.25}>
+                  {visibleNodes.map((node) => (
+                    <Grid item xs={12} sm={6} key={node.id}>
+                      {renderNodeCard(node)}
+                    </Grid>
+                  ))}
+                </Grid>
+              </Stack>
+            )}
+
+          {viewMode === 'architecture' && activeParentNode?.id === 'system-services' && (
+            <Stack spacing={1.25}>
               <Alert severity="info" variant="outlined" sx={{ py: 0.5 }}>
                 <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                  {loc(activeParentNode.title)}
+                  {t('winExplorer.servicesFlow.title')}
                 </Typography>
                 <Typography variant="caption" color="text.secondary">
-                  {loc(activeParentNode.purpose)}
+                  {t('winExplorer.servicesFlow.note')}
                 </Typography>
               </Alert>
 
-              <Grid container spacing={1.25}>
-                {visibleNodes.map((node) => (
-                  <Grid item xs={12} sm={6} key={node.id}>
-                    {renderNodeCard(node)}
-                  </Grid>
-                ))}
-              </Grid>
+              {visibleNodes.map((node, idx) => (
+                <Box key={node.id}>
+                  {renderNodeCard(node, true)}
+                  {idx < visibleNodes.length - 1 && (
+                    <Box sx={{ display: 'flex', justifyContent: 'center', py: 0.2 }}>
+                      <ArrowDownwardIcon sx={{ fontSize: 16, color: 'primary.main' }} />
+                    </Box>
+                  )}
+                </Box>
+              ))}
+
+              <SubsystemLiveCheckCard
+                kind="services"
+                title={t('winExplorer.liveCheck.servicesTitle')}
+                subtitle={t('winExplorer.liveCheck.servicesSubtitle')}
+                resolvedTheme={resolvedTheme}
+                onLiveSnapshotChange={setLiveSubsystemSnapshot}
+                onAnalyzeWithMentor={handleAnalyzeSubsystemLiveCheck}
+              />
+            </Stack>
+          )}
+
+          {viewMode === 'architecture' && activeParentNode?.id === 'networking-stack' && (
+            <Stack spacing={1.25}>
+              <Alert severity="info" variant="outlined" sx={{ py: 0.5 }}>
+                <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                  {t('winExplorer.networkFlow.title')}
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
+                  {t('winExplorer.networkFlow.note')}
+                </Typography>
+              </Alert>
+
+              {visibleNodes.map((node, idx) => (
+                <Box key={node.id}>
+                  {renderNodeCard(node, true)}
+                  {idx < visibleNodes.length - 1 && (
+                    <Box sx={{ display: 'flex', justifyContent: 'center', py: 0.2 }}>
+                      <ArrowDownwardIcon sx={{ fontSize: 16, color: 'primary.main' }} />
+                    </Box>
+                  )}
+                </Box>
+              ))}
+
+              <SubsystemLiveCheckCard
+                kind="networking"
+                title={t('winExplorer.liveCheck.networkingTitle')}
+                subtitle={t('winExplorer.liveCheck.networkingSubtitle')}
+                resolvedTheme={resolvedTheme}
+                onLiveSnapshotChange={setLiveSubsystemSnapshot}
+                onAnalyzeWithMentor={handleAnalyzeSubsystemLiveCheck}
+              />
             </Stack>
           )}
 
@@ -555,7 +653,7 @@ export function WindowsExplorerView({
             </Stack>
           )}
 
-          {viewMode === 'physical' && (
+          {viewMode === 'physical' && !activeParentNode && (
             <Stack spacing={1.25}>
               <Alert severity="info" variant="outlined" sx={{ py: 0.5 }}>
                 <Typography variant="caption">
@@ -591,6 +689,39 @@ export function WindowsExplorerView({
                     )}
                   </Box>
                 ))}
+            </Stack>
+          )}
+
+          {viewMode === 'physical' && activeParentNode?.id === 'phys-firmware' && (
+            <Stack spacing={1.25}>
+              <Alert severity="info" variant="outlined" sx={{ py: 0.5 }}>
+                <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                  {t('winExplorer.bootFlow.title')}
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
+                  {t('winExplorer.bootFlow.note')}
+                </Typography>
+              </Alert>
+
+              {visibleNodes.map((node, idx) => (
+                <Box key={node.id}>
+                  {renderNodeCard(node, true)}
+                  {idx < visibleNodes.length - 1 && (
+                    <Box sx={{ display: 'flex', justifyContent: 'center', py: 0.2 }}>
+                      <ArrowDownwardIcon sx={{ fontSize: 16, color: 'warning.main' }} />
+                    </Box>
+                  )}
+                </Box>
+              ))}
+
+              <SubsystemLiveCheckCard
+                kind="boot"
+                title={t('winExplorer.liveCheck.bootTitle')}
+                subtitle={t('winExplorer.liveCheck.bootSubtitle')}
+                resolvedTheme={resolvedTheme}
+                onLiveSnapshotChange={setLiveSubsystemSnapshot}
+                onAnalyzeWithMentor={handleAnalyzeSubsystemLiveCheck}
+              />
             </Stack>
           )}
 

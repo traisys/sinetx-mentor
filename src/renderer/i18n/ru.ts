@@ -112,6 +112,24 @@ export const RU_TRANSLATIONS: TranslationDictionary = {
   'winExplorer.liveCheck.tcpChip': 'Слушающих TCP: {count}',
   'winExplorer.liveCheck.capturedAt': 'Снято в {time} ({ms} мс · Read-Only)',
   'winExplorer.liveCheck.analyzeWithAi': 'Разобрать с AI-ментором',
+  'winExplorer.servicesFlow.title': 'Архитектура системных служб и svchost.exe',
+  'winExplorer.servicesFlow.note':
+    'Функциональная цепочка от запуска Session 0 (wininit.exe) через SCM (services.exe), реестр служб, хосты svchost.exe и журнал событий System.',
+  'winExplorer.networkFlow.title': 'Сетевой стек Windows (User → Kernel → NIC)',
+  'winExplorer.networkFlow.note':
+    'Функциональный стек от сокетов приложений (Winsock/AFD.sys) через tcpip.sys, службы DNS/DHCP и драйверы NDIS к сетевой карте.',
+  'winExplorer.bootFlow.title': 'Цепочка загрузки и восстановления Windows (UEFI → Ядро → WinRE)',
+  'winExplorer.bootFlow.note':
+    'Пошаговый путь старта ОС от прошивки UEFI через GPT/раздел EFI, Boot Manager/BCD, winload.efi и ядро ntoskrnl.exe до среды восстановления WinRE.',
+  'winExplorer.liveCheck.servicesTitle': 'Живая проверка служб и svchost — этот ПК',
+  'winExplorer.liveCheck.servicesSubtitle':
+    'Реальное число запущенных служб, процессов svchost.exe, статус базовых служб и недавние ошибки SCM.',
+  'winExplorer.liveCheck.networkingTitle': 'Живая проверка сетевого стека — этот ПК',
+  'winExplorer.liveCheck.networkingSubtitle':
+    'Активные адаптеры, IPv4-адреса, шлюз по умолчанию, DNS-серверы, кэш ARP и счётчики TCP-сокетов.',
+  'winExplorer.liveCheck.bootTitle': 'Живая проверка загрузки и WinRE — этот ПК',
+  'winExplorer.liveCheck.bootSubtitle':
+    'Режим UEFI/Secure Boot, стиль разметки системного диска (GPT), разделы EFI/Recovery и реальный Uptime ядра.',
   'winExplorer.relatedBadge': 'Связь',
   'winExplorer.simplifiedModelNote':
     'Упрощённая послойная модель для инженерной навигации. Нажмите на любой блок для разбора компонентов и команд; нажмите L2 на Executive, Безопасности или Сети для погружения.',

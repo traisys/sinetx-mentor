@@ -59,7 +59,11 @@ import type {
   WindowsToolItem,
   WindowsToolLaunchResult
 } from './windowsToolsTypes';
-import type { FirewallLiveCheckSnapshot } from './windowsArchitectureTypes';
+import type {
+  FirewallLiveCheckSnapshot,
+  SubsystemLiveCheckKind,
+  SubsystemLiveCheckSnapshot
+} from './windowsArchitectureTypes';
 import type {
   AiChatRequest,
   AiChatResponse,
@@ -308,6 +312,7 @@ export interface BavaApi {
   deleteMentorHistorySession: (id: string) => Promise<{ ok: boolean }>;
   exportMentorDataset: (format: MentorDatasetExportFormat) => Promise<ActionResult>;
   runFirewallLiveCheck: () => Promise<FirewallLiveCheckSnapshot>;
+  runSubsystemLiveCheck: (kind: SubsystemLiveCheckKind) => Promise<SubsystemLiveCheckSnapshot>;
   onCapturePackets: (listener: (event: CapturePacketBatchEvent) => void) => UnsubscribeFn;
   onCaptureState: (listener: (status: CaptureStatusSnapshot) => void) => UnsubscribeFn;
   onPingEvent: (listener: (event: PingStreamEvent) => void) => UnsubscribeFn;

@@ -191,7 +191,8 @@ export const WINDOWS_ARCH_NODES: WindowsArchNode[] = [
     id: 'system-services',
     view: 'architecture',
     layer: 'user-mode',
-    badge: 'SCM / svchost',
+    hasDrilldown: true,
+    badge: 'SCM · Drill-down',
     title: { en: 'System Services (SCM)', ru: 'Системные службы (SCM)' },
     shortSubtitle: {
       en: 'services.exe, svchost.exe, background daemons & dependencies',
@@ -1057,6 +1058,494 @@ export const WINDOWS_ARCH_NODES: WindowsArchNode[] = [
   },
 
   // =========================================================================
+  // LEVEL 2/3 DEEP-DIVE: SYSTEM SERVICES & SVCHOST (`parentId: 'system-services'`)
+  // =========================================================================
+  {
+    id: 'svc-wininit',
+    view: 'architecture',
+    layer: 'user-mode',
+    parentId: 'system-services',
+    badge: '1 · Bootstrap',
+    title: { en: 'wininit.exe (Session 0 Bootstrap)', ru: 'wininit.exe (Запуск Session 0)' },
+    shortSubtitle: {
+      en: 'Starts services.exe (SCM), lsass.exe & lsm.exe in isolated Session 0 at boot',
+      ru: 'Запускает services.exe (SCM), lsass.exe и lsm.exe в изолированной Session 0 при старте'
+    },
+    purpose: {
+      en: 'Initializes the non-interactive Session 0 environment where all Windows services and security authorities run safely separated from user desktops.',
+      ru: 'Инициализирует неинтерактивную Session 0, в которой все службы Windows и подсистема безопасности изолированы от рабочего стола.'
+    },
+    architecturalPosition: {
+      en: 'Step 1 of the Service startup chain: launched by `smss.exe` early during Windows boot.',
+      ru: 'Шаг 1 цепочки запуска служб: стартует от `smss.exe` на раннем этапе загрузки Windows.'
+    },
+    components: ['wininit.exe', 'Session 0 Isolation'],
+    fileLocations: ['C:\\Windows\\System32\\wininit.exe'],
+    relatedNodeIds: ['svc-scm', 'system-processes'],
+    practiceCommands: [
+      {
+        id: 'svc-wininit-proc',
+        title: { en: 'Verify wininit.exe & services.exe in Session 0', ru: 'Проверить wininit.exe и services.exe в Session 0' },
+        command: 'Get-Process wininit,services,lsass -ErrorAction SilentlyContinue | Select-Object Name, Id, SessionId, StartTime',
+        shell: 'powershell',
+        explanation: {
+          en: 'Confirms core Session 0 infrastructure processes and their boot start times.',
+          ru: 'Подтверждает работу базовых процессов Session 0 и время их запуска.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'Session 0 Isolation prevents services from displaying interactive GUI popups on the user desktop.',
+      ru: 'Из-за изоляции Session 0 службы не могут показывать обычные окна на рабочем столе пользователя.'
+    },
+    enterpriseContext: {
+      en: 'Verifying that `services.exe` has `wininit.exe` as its parent is a standard threat-hunting check.',
+      ru: 'Проверка, что родителем `services.exe` является `wininit.exe` — базовое правило контроля целостности системы.'
+    }
+  },
+  {
+    id: 'svc-scm',
+    view: 'architecture',
+    layer: 'user-mode',
+    parentId: 'system-services',
+    badge: '2 · Manager',
+    title: { en: 'Service Control Manager (services.exe)', ru: 'Диспетчер служб (SCM / services.exe)' },
+    shortSubtitle: {
+      en: 'Reads service definitions, resolves dependency order, starts/stops & monitors services',
+      ru: 'Читает конфиг служб, выстраивает порядок зависимостей, запускает и контролирует службы'
+    },
+    purpose: {
+      en: 'Maintains the live service database, enforces startup types (Auto / Delayed / Manual / Disabled), and executes failure recovery actions.',
+      ru: 'Ведёт базу состояния служб, соблюдает типы запуска (Auto / Delayed / Manual / Disabled) и применяет действия восстановления при сбоях.'
+    },
+    architecturalPosition: {
+      en: 'Step 2 of the Service chain: central RPC broker behind `services.msc`, `sc.exe`, and PowerShell `Get-Service`.',
+      ru: 'Шаг 2 цепочки служб: центральный диспетчер, к которому обращаются `services.msc`, `sc.exe` и `Get-Service`.'
+    },
+    components: ['services.exe', 'SCM Database', 'services.msc', 'sc.exe'],
+    fileLocations: ['C:\\Windows\\System32\\services.exe', 'C:\\Windows\\System32\\services.msc'],
+    relatedNodeIds: ['svc-wininit', 'svc-registry', 'svc-svchost'],
+    networkLinks: [
+      {
+        technology: 'services.msc',
+        label: { en: 'Launch Services in Windows Tools', ru: 'Открыть Службы в Windows Tools' },
+        target: 'windows-tools'
+      }
+    ],
+    practiceCommands: [
+      {
+        id: 'svc-auto-stopped',
+        title: { en: 'Find Automatic services currently Stopped', ru: 'Авто-службы, которые сейчас остановлены' },
+        command: 'Get-CimInstance Win32_Service | Where-Object {$_.StartMode -eq "Auto" -and $_.State -ne "Running"} | Select-Object Name, DisplayName, State, StartMode | Format-Table -AutoSize',
+        shell: 'powershell',
+        explanation: {
+          en: 'Highlights Automatic services that are not running (some Delayed/Trigger-Start services stop normally when idle).',
+          ru: 'Показывает службы с типом Auto, которые сейчас не запущены (часть Trigger-служб останавливается штатно).'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'A service that takes >30 seconds to report RUNNING to SCM is terminated with Error 1053 (Event ID 7009).',
+      ru: 'Если служба не отвечает SCM за 30 секунд при старте, она принудительно завершается с ошибкой 1053 (Event ID 7009).'
+    },
+    enterpriseContext: {
+      en: 'Every Windows Server role (IIS, SQL, DNS, DHCP, AD DS) is orchestrated through SCM.',
+      ru: 'Все серверные роли Windows Server (IIS, SQL, DNS, DHCP, AD DS) управляются через SCM.'
+    }
+  },
+  {
+    id: 'svc-registry',
+    view: 'architecture',
+    layer: 'kernel-mode',
+    parentId: 'system-services',
+    badge: '3 · Config Store',
+    title: { en: 'Services Registry Tree', ru: 'Реестр служб (CurrentControlSet\\Services)' },
+    shortSubtitle: {
+      en: 'Stores ImagePath, ServiceDll, Start type, Account (ObjectName) & DependOnService',
+      ru: 'Хранит ImagePath, ServiceDll, тип запуска, учётную запись и список зависимостей'
+    },
+    purpose: {
+      en: 'Persists the exact configuration of every Windows service and kernel driver across reboots.',
+      ru: 'Хранит точную конфигурацию каждой службы и драйвера ядра Windows между перезагрузками.'
+    },
+    architecturalPosition: {
+      en: 'Step 3 of the Service chain: lives in `HKLM\\SYSTEM\\CurrentControlSet\\Services` backed by `System32\\config\\SYSTEM`.',
+      ru: 'Шаг 3 цепочки служб: хранится в `HKLM\\SYSTEM\\CurrentControlSet\\Services` (файл `System32\\config\\SYSTEM`).'
+    },
+    components: ['ImagePath', 'Parameters\\ServiceDll', 'Start (0=Boot, 2=Auto, 3=Manual, 4=Disabled)', 'DependOnService'],
+    fileLocations: ['HKLM\\SYSTEM\\CurrentControlSet\\Services', 'C:\\Windows\\System32\\config\\SYSTEM'],
+    relatedNodeIds: ['svc-scm', 'svc-svchost', 'exec-cfg', 'fs-config'],
+    practiceCommands: [
+      {
+        id: 'svc-reg-inspect',
+        title: { en: 'Inspect Dnscache service key in Registry', ru: 'Прочитать ветку службы Dnscache в реестре' },
+        command: 'Get-ItemProperty "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\Dnscache" | Select-Object DisplayName, ImagePath, Start, ObjectName, DependOnService',
+        shell: 'powershell',
+        explanation: {
+          en: 'Shows how a svchost-hosted service defines its ImagePath, startup value, account, and dependencies in the Registry.',
+          ru: 'Показывает, как служба внутри svchost задаёт ImagePath, тип запуска, учётную запись и зависимости в реестре.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'Corrupted `DependOnService` or wrong `Start` values are directly visible here (and inspectable via Regedit quick-jumps).',
+      ru: 'Неверные значения `Start` или сломанные зависимости `DependOnService` сразу видны в этой ветке реестра.'
+    },
+    enterpriseContext: {
+      en: 'Security audits scan `Services` keys for unquoted ImagePath entries or unauthorized persistence.',
+      ru: 'Аудит безопасности проверяет эту ветку на предмет скрытого автозапуска и незащищённых путей ImagePath.'
+    }
+  },
+  {
+    id: 'svc-svchost',
+    view: 'architecture',
+    layer: 'user-mode',
+    parentId: 'system-services',
+    badge: '4 · Host Process',
+    title: { en: 'svchost.exe (Shared & Split Service Hosts)', ru: 'svchost.exe (Хост-процессы служб)' },
+    shortSubtitle: {
+      en: 'Generic host container running DLL-based services; Windows 10/11 splits them on >3.5 GB RAM',
+      ru: 'Контейнер для DLL-служб; в Windows 10/11 при RAM > 3.5 ГБ большинство служб изолированы'
+    },
+    purpose: {
+      en: 'Hosts DLL-implemented Windows services cleanly; modern Windows isolates individual services into separate `svchost.exe` processes so one crash does not take down neighbors.',
+      ru: 'Запускает службы, реализованные как DLL; современная Windows разделяет их по отдельным `svchost.exe`, чтобы сбой одной службы не ронял соседние.'
+    },
+    architecturalPosition: {
+      en: 'Step 4 of the Service chain: child processes of `services.exe` loaded with `-k <ServiceGroup>`.',
+      ru: 'Шаг 4 цепочки служб: дочерние процессы `services.exe`, запускаемые с параметром `-k <ГруппаСлужб>`.'
+    },
+    components: ['svchost.exe', 'ServiceDll', 'LocalService / NetworkService / LocalSystem accounts'],
+    fileLocations: ['C:\\Windows\\System32\\svchost.exe'],
+    relatedNodeIds: ['svc-scm', 'svc-registry', 'svc-events'],
+    practiceCommands: [
+      {
+        id: 'svc-svchost-map',
+        title: { en: 'Map top svchost.exe PIDs to hosted services', ru: 'Какие службы работают внутри svchost.exe' },
+        command: 'Get-CimInstance Win32_Service | Where-Object {$_.State -eq "Running" -and $_.PathName -like "*svchost*"} | Select-Object -First 15 ProcessId, Name, DisplayName | Sort-Object ProcessId | Format-Table -AutoSize',
+        shell: 'powershell',
+        explanation: {
+          en: 'Reveals which exact Windows service(s) run inside each `svchost.exe` PID.',
+          ru: 'Показывает, какие именно службы Windows выполняются внутри каждого PID `svchost.exe`.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'Never blindly kill `svchost.exe` — always map its PID to the specific service name first (e.g. `wuauserv`, `SysMain`, `EventLog`).',
+      ru: 'Никогда не завершайте `svchost.exe` вслепую — сначала узнайте по PID, какая именно служба внутри него нагружает CPU/RAM.'
+    },
+    enterpriseContext: {
+      en: 'Mapping a noisy `svchost.exe` to its exact service is a classic helpdesk/sysadmin diagnostic reflex.',
+      ru: 'Мгновенное определение службы за нагруженным `svchost.exe` — базовый навык системного администратора.'
+    }
+  },
+  {
+    id: 'svc-events',
+    view: 'architecture',
+    layer: 'user-mode',
+    parentId: 'system-services',
+    badge: '5 · Diagnostics',
+    title: { en: 'Dependencies, Recovery & Event Log', ru: 'Зависимости, восстановление и Event Log' },
+    shortSubtitle: {
+      en: 'System Event Log IDs 7000, 7001, 7009, 7031, 7034, 7045 track every service failure',
+      ru: 'События System Log (7000, 7001, 7009, 7031, 7034, 7045) фиксируют каждый сбой служб'
+    },
+    purpose: {
+      en: 'Provides the authoritative audit trail whenever a service fails to start, crashes unexpectedly, or is newly installed.',
+      ru: 'Даёт точный журнал расследования при отказе запуска, неожиданном падении или установке новой службы.'
+    },
+    architecturalPosition: {
+      en: 'Step 5 of the Service chain: `Service Control Manager` provider writing into `System.evtx`.',
+      ru: 'Шаг 5 цепочки служб: источник `Service Control Manager` в системном журнале `System.evtx`.'
+    },
+    components: ['Event ID 7000/7001 (Start/Dependency error)', 'Event ID 7031/7034 (Unexpected crash)', 'Event ID 7045 (New service installed)'],
+    fileLocations: ['C:\\Windows\\System32\\winevt\\Logs\\System.evtx'],
+    relatedNodeIds: ['svc-svchost', 'sec-event-audit'],
+    practiceCommands: [
+      {
+        id: 'svc-scm-events',
+        title: { en: 'Recent Service Control Manager errors/warnings', ru: 'Последние события Service Control Manager' },
+        command: 'Get-WinEvent -FilterHashtable @{LogName="System"; ProviderName="Service Control Manager"; Level=1,2,3} -MaxEvents 10 -ErrorAction SilentlyContinue | Select-Object TimeCreated, Id, @{N="Msg";E={$_.Message.Split("`n")[0]}}',
+        shell: 'powershell',
+        explanation: {
+          en: 'Reads the latest 10 Service Control Manager error or warning events from the System log.',
+          ru: 'Считывает 10 последних ошибок и предупреждений от Service Control Manager из журнала System.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'Check Event ID 7001 (dependency failed) before blaming the top-level service — e.g. MpsSvc failing because BFE did not start.',
+      ru: 'Всегда проверяйте Event ID 7001 (сбой зависимости) до того, как чинить верхнюю службу.'
+    },
+    enterpriseContext: {
+      en: 'Event ID 7045 (new service installed) is one of the highest-priority alerts in corporate SOC monitoring.',
+      ru: 'Событие 7045 (установка новой службы) — один из ключевых алертов в корпоративном мониторинге ИБ.'
+    }
+  },
+
+  // =========================================================================
+  // LEVEL 2/3 DEEP-DIVE: BOOT & RECOVERY (`parentId: 'phys-firmware'`)
+  // =========================================================================
+  {
+    id: 'boot-uefi',
+    view: 'physical',
+    layer: 'hardware',
+    parentId: 'phys-firmware',
+    badge: '1 · Power-On',
+    title: { en: '1. UEFI / BIOS & POST', ru: '1. UEFI / BIOS и POST' },
+    shortSubtitle: {
+      en: 'Hardware self-test, Secure Boot key check, reads UEFI NVRAM boot entry',
+      ru: 'Самопроверка железа POST, проверка Secure Boot, чтение загрузочной записи NVRAM'
+    },
+    purpose: {
+      en: 'Brings CPU, RAM, and storage controllers online, validates Secure Boot signatures, and locates the EFI System Partition.',
+      ru: 'Инициализирует CPU, RAM и контроллеры дисков, проверяет подписи Secure Boot и находит раздел EFI.'
+    },
+    architecturalPosition: {
+      en: 'Step 1 of the Windows Boot Chain (Pre-OS firmware stage).',
+      ru: 'Шаг 1 цепочки загрузки Windows (этап прошивки до старта ОС).'
+    },
+    components: ['UEFI Firmware', 'POST', 'Secure Boot (PK/KEK/DB)', 'UEFI Boot Order NVRAM'],
+    fileLocations: ['Motherboard UEFI Flash / NVRAM'],
+    relatedNodeIds: ['boot-esp', 'phys-firmware'],
+    practiceCommands: [
+      {
+        id: 'boot-uefi-check',
+        title: { en: 'Check BIOS/UEFI info & Firmware type', ru: 'Проверить прошивку и режим UEFI' },
+        command: 'Get-CimInstance Win32_BIOS | Select-Object Manufacturer, SMBIOSBIOSVersion; Confirm-SecureBootUEFI -ErrorAction SilentlyContinue',
+        shell: 'powershell',
+        explanation: {
+          en: 'Displays firmware version and tests whether UEFI Secure Boot is enabled.',
+          ru: 'Показывает версию прошивки и проверяет, включён ли UEFI Secure Boot.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'If firmware says "No Bootable Device", check NVMe/AHCI detection in UEFI and verify the Windows Boot Manager NVRAM entry.',
+      ru: 'При ошибке «No Bootable Device» проверьте видимость диска в UEFI и наличие записи Windows Boot Manager.'
+    },
+    enterpriseContext: {
+      en: 'Corporate fleets lock UEFI with admin passwords and enforce Secure Boot + TPM 2.0 for BitLocker.',
+      ru: 'В корпоративных сетях UEFI защищают паролем и включают Secure Boot + TPM 2.0 для BitLocker.'
+    }
+  },
+  {
+    id: 'boot-esp',
+    view: 'physical',
+    layer: 'storage-chain',
+    parentId: 'phys-firmware',
+    badge: '2 · GPT / ESP',
+    title: { en: '2. GPT & EFI System Partition (ESP)', ru: '2. Таблица GPT и раздел EFI (ESP)' },
+    shortSubtitle: {
+      en: 'Hidden 100–260 MB FAT32 partition storing bootmgfw.efi & BCD store',
+      ru: 'Скрытый FAT32-раздел (100–260 МБ), хранящий загрузчик bootmgfw.efi и базу BCD'
+    },
+    purpose: {
+      en: 'Provides a standardized FAT32 filesystem that UEFI firmware can read directly before NTFS drivers exist.',
+      ru: 'Даёт стандартную файловую систему FAT32, которую прошивка UEFI умеет читать ещё до загрузки драйвера NTFS.'
+    },
+    architecturalPosition: {
+      en: 'Step 2 of the Windows Boot Chain: bridges motherboard firmware to the Windows Boot Manager.',
+      ru: 'Шаг 2 цепочки загрузки: связывает прошивку материнской платы с загрузчиком Windows Boot Manager.'
+    },
+    components: ['GPT Partition Table', 'EFI System Partition (FAT32)', 'EFI\\Microsoft\\Boot\\bootmgfw.efi'],
+    fileLocations: ['EFI\\Microsoft\\Boot\\bootmgfw.efi', 'EFI\\Microsoft\\Boot\\BCD'],
+    relatedNodeIds: ['boot-uefi', 'boot-bootmgr', 'phys-partitions'],
+    practiceCommands: [
+      {
+        id: 'boot-esp-part',
+        title: { en: 'Locate System (EFI) & Recovery partitions', ru: 'Найти системный (EFI) и Recovery разделы' },
+        command: 'Get-Partition | Where-Object {$_.Type -in "System","Recovery","Reserved"} | Select-Object DiskNumber, PartitionNumber, Type, @{N="SizeMB";E={[math]::Round($_.Size/1MB,0)}} | Format-Table -AutoSize',
+        shell: 'powershell',
+        explanation: {
+          en: 'Lists hidden System (EFI), Reserved (MSR), and Recovery partitions across attached disks.',
+          ru: 'Показывает скрытые разделы System (EFI), Reserved (MSR) и Recovery на дисках.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'Deleting or corrupting the small FAT32 EFI partition stops boot immediately even though `C:\\Windows` is untouched.',
+      ru: 'Повреждение небольшого FAT32-раздела EFI блокирует загрузку даже при полностью целом диске `C:\\`.'
+    },
+    enterpriseContext: {
+      en: 'Explains why cloning only `C:\\` without the EFI partition produces an unbootable disk until `bcdboot` rebuilds it.',
+      ru: 'Объясняет, почему клонирование только `C:\\` без раздела EFI не загружается без восстановления через `bcdboot`.'
+    }
+  },
+  {
+    id: 'boot-bootmgr',
+    view: 'physical',
+    layer: 'storage-chain',
+    parentId: 'phys-firmware',
+    badge: '3 · Boot Manager',
+    title: { en: '3. Windows Boot Manager & BCD', ru: '3. Windows Boot Manager и BCD' },
+    shortSubtitle: {
+      en: 'bootmgfw.efi reads Boot Configuration Data (BCD) to pick OS volume & boot options',
+      ru: 'bootmgfw.efi читает базу BCD, выбирает том с ОС и параметры загрузки'
+    },
+    purpose: {
+      en: 'Displays multi-boot menus if present, checks hibernation resume (`winresume.efi`), or launches `winload.efi` on the target Windows volume.',
+      ru: 'Показывает меню выбора ОС, проверяет выход из гибернации/Fast Startup или запускает `winload.efi` на системном томе.'
+    },
+    architecturalPosition: {
+      en: 'Step 3 of the Windows Boot Chain: reads the binary registry-format BCD store.',
+      ru: 'Шаг 3 цепочки загрузки: читает конфигурационную базу BCD (по формату это куст реестра).'
+    },
+    components: ['bootmgfw.efi', 'BCD (Boot Configuration Data)', 'winresume.efi (Fast Startup / Hibernate)'],
+    fileLocations: ['EFI\\Microsoft\\Boot\\bootmgfw.efi', 'EFI\\Microsoft\\Boot\\BCD'],
+    relatedNodeIds: ['boot-esp', 'boot-winload', 'boot-winre'],
+    practiceCommands: [
+      {
+        id: 'boot-lastboot',
+        title: { en: 'Check Last Boot Time & Uptime', ru: 'Время последней полной загрузки и Uptime' },
+        command: '$os = Get-CimInstance Win32_OperatingSystem; [PSCustomObject]@{ LastBoot = $os.LastBootUpTime; UptimeHours = [math]::Round(((Get-Date) - $os.LastBootUpTime).TotalHours, 1) }',
+        shell: 'powershell',
+        explanation: {
+          en: 'Shows when the Windows kernel actually booted — high uptime after "Shut down" reveals Fast Startup (hiberfil.sys).',
+          ru: 'Показывает реальное время старта ядра — большой Uptime после «Выключения» выдаёт активный Fast Startup.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'Corrupt BCD errors (`0xc000000f` / `0xc0000098`) are repaired from WinRE using `bcdboot C:\\Windows`.',
+      ru: 'Ошибки BCD (`0xc000000f` / `0xc0000098`) восстанавливаются из WinRE командой `bcdboot C:\\Windows`.'
+    },
+    enterpriseContext: {
+      en: 'Dual-boot labs, PXE network boot (WDS/MDT), and BitLocker PIN prompts all happen at the Boot Manager stage.',
+      ru: 'Сетевая загрузка PXE и ввод PIN-кода BitLocker происходят именно на этапе Windows Boot Manager.'
+    }
+  },
+  {
+    id: 'boot-winload',
+    view: 'physical',
+    layer: 'storage-chain',
+    parentId: 'phys-firmware',
+    badge: '4 · OS Loader',
+    title: { en: '4. Windows OS Loader (winload.efi)', ru: '4. Загрузчик ОС (winload.efi)' },
+    shortSubtitle: {
+      en: 'Loads ntoskrnl.exe, hal.dll, SYSTEM registry hive & boot-start storage drivers',
+      ru: 'Загружает в память ntoskrnl.exe, hal.dll, куст реестра SYSTEM и стартовые драйверы диска'
+    },
+    purpose: {
+      en: 'Reads the core kernel image and boot-critical `.sys` drivers (`Start = 0`) into RAM before transferring CPU control to the kernel.',
+      ru: 'Загружает в память образ ядра и критичные для старта драйверы (`Start = 0`) до передачи управления ядру.'
+    },
+    architecturalPosition: {
+      en: 'Step 4 of the Windows Boot Chain: bridges Boot Manager to `ntoskrnl.exe` inside `C:\\Windows\\System32`.',
+      ru: 'Шаг 4 цепочки загрузки: связывает Boot Manager с `ntoskrnl.exe` внутри `C:\\Windows\\System32`.'
+    },
+    components: ['winload.efi', 'SYSTEM Registry Hive', 'Boot-Start Drivers (stornvme.sys, ntfs.sys)', 'ELAM (Early Launch Anti-Malware)'],
+    fileLocations: ['C:\\Windows\\System32\\winload.efi', 'C:\\Windows\\System32\\config\\SYSTEM'],
+    relatedNodeIds: ['boot-bootmgr', 'boot-kernel', 'fs-config'],
+    practiceCommands: [
+      {
+        id: 'boot-winload-file',
+        title: { en: 'Inspect winload.efi & ntoskrnl.exe on disk', ru: 'Проверить файлы winload.efi и ntoskrnl.exe' },
+        command: 'Get-Item C:\\Windows\\System32\\winload.efi, C:\\Windows\\System32\\ntoskrnl.exe | Select-Object Name, @{N="KB";E={[math]::Round($_.Length/1KB,1)}}, LastWriteTime',
+        shell: 'powershell',
+        explanation: {
+          en: 'Verifies the real OS Loader and Kernel binaries on the system volume.',
+          ru: 'Показывает реальные бинарники загрузчика ОС и ядра на системном томе.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: '`INACCESSIBLE_BOOT_DEVICE` BSOD means `winload.efi` started the kernel, but the storage controller driver (AHCI/NVMe/RAID) could not mount `C:\\`.',
+      ru: 'BSOD `INACCESSIBLE_BOOT_DEVICE` означает, что ядро запустилось, но драйвер контроллера (AHCI/NVMe/RAID) не смог смонтировать `C:\\`.'
+    },
+    enterpriseContext: {
+      en: 'Missing RAID/NVMe drivers in Windows Server / Dell PowerEdge images fail right at the `winload.efi` → kernel handoff.',
+      ru: 'Отсутствие драйвера RAID/HBA на серверах (например, Dell PowerEdge) проявляет себя именно на этом шаге.'
+    }
+  },
+  {
+    id: 'boot-kernel',
+    view: 'physical',
+    layer: 'storage-chain',
+    parentId: 'phys-firmware',
+    badge: '5 · Kernel Init',
+    title: { en: '5. Kernel & HAL Init (ntoskrnl.exe)', ru: '5. Инициализация ядра и HAL (ntoskrnl.exe)' },
+    shortSubtitle: {
+      en: 'Initializes Memory/Object/I/O Managers, PnP drivers, then launches smss.exe',
+      ru: 'Инициализирует менеджеры памяти/I/O/объектов, драйверы PnP и запускает smss.exe'
+    },
+    purpose: {
+      en: 'Brings Windows Kernel Mode (Ring 0) fully online, mounts the system volume, and starts the first user-mode process (`smss.exe`).',
+      ru: 'Полностью поднимает Kernel Mode (Ring 0), монтирует системный том и запускает первый пользовательский процесс (`smss.exe`).'
+    },
+    architecturalPosition: {
+      en: 'Step 5 of the Windows Boot Chain: transitions from boot loader into live Windows NT Architecture.',
+      ru: 'Шаг 5 цепочки загрузки: переход в полноценную работающую архитектуру Windows NT.'
+    },
+    components: ['ntoskrnl.exe', 'hal.dll', 'PnP Device Enumeration', 'smss.exe → wininit.exe / winlogon.exe'],
+    fileLocations: ['C:\\Windows\\System32\\ntoskrnl.exe'],
+    relatedNodeIds: ['boot-winload', 'boot-winre', 'nt-executive'],
+    practiceCommands: [
+      {
+        id: 'boot-kernel-info',
+        title: { en: 'Inspect active Kernel & OS version', ru: 'Версия активного ядра и сборки ОС' },
+        command: 'Get-CimInstance Win32_OperatingSystem | Select-Object Caption, Version, BuildNumber, OSArchitecture, SystemDrive',
+        shell: 'powershell',
+        explanation: {
+          en: 'Displays the running Windows NT kernel build and architecture.',
+          ru: 'Показывает текущую сборку ядра Windows NT и архитектуру.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'Early kernel crashes write minidumps to `C:\\Windows\\Minidump` (if pagefile is enabled) for root-cause driver analysis.',
+      ru: 'Ранние сбои ядра сохраняют минидампы в `C:\\Windows\\Minidump` (при включённом pagefile) для анализа проблемного драйвера.'
+    },
+    enterpriseContext: {
+      en: 'Links Physical/Boot architecture directly back into the NT Architecture Overview (`nt-executive`).',
+      ru: 'Соединяет физическую загрузку напрямую с функциональной архитектурой Windows NT (`nt-executive`).'
+    }
+  },
+  {
+    id: 'boot-winre',
+    view: 'physical',
+    layer: 'storage-chain',
+    parentId: 'phys-firmware',
+    badge: '6 · Recovery',
+    title: { en: '6. WinRE (Windows Recovery Environment)', ru: '6. Среда восстановления WinRE' },
+    shortSubtitle: {
+      en: 'Lightweight WinPE image on the Recovery partition for offline repair & Startup Repair',
+      ru: 'Автономная среда WinPE на разделе Recovery для офлайн-ремонта и восстановления загрузки'
+    },
+    purpose: {
+      en: 'Provides an independent bootable recovery OS (`winre.wim`) with Command Prompt, System Restore, Uninstall Updates, and Startup Repair when Windows fails to boot.',
+      ru: 'Обеспечивает автономную загрузочную среду (`winre.wim`) с командной строкой, откатом обновлений и ремонтом загрузки при сбое основной ОС.'
+    },
+    architecturalPosition: {
+      en: 'Step 6 (Recovery branch): triggered automatically after consecutive failed boots or via `Shift + Restart`.',
+      ru: 'Шаг 6 (ветка восстановления): запускается автоматически после серии неудачных стартов или через `Shift + Перезагрузка`.'
+    },
+    components: ['winre.wim', 'Recovery Partition', 'Startup Repair', 'Offline DISM / SFC / bcdboot'],
+    fileLocations: ['Recovery Partition (\\Recovery\\WindowsRE\\winre.wim)'],
+    relatedNodeIds: ['boot-bootmgr', 'boot-esp', 'phys-partitions'],
+    practiceCommands: [
+      {
+        id: 'boot-winre-part',
+        title: { en: 'Verify Recovery partition presence', ru: 'Проверить наличие раздела Recovery' },
+        command: 'Get-Partition | Where-Object {$_.Type -eq "Recovery"} | Select-Object DiskNumber, PartitionNumber, @{N="SizeMB";E={[math]::Round($_.Size/1MB,0)}}, IsHidden | Format-Table -AutoSize',
+        shell: 'powershell',
+        explanation: {
+          en: 'Checks whether a dedicated Recovery partition exists on your disks (no admin required).',
+          ru: 'Проверяет наличие выделенного раздела восстановления Recovery на дисках (без прав администратора).'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'Note: `reagentc /info` requires Administrator elevation, while `Get-Partition` safely verifies the Recovery partition read-only.',
+      ru: 'Примечание: `reagentc /info` требует прав администратора, а `Get-Partition` позволяет безопасно проверить сам раздел без повышения прав.'
+    },
+    enterpriseContext: {
+      en: 'WinRE + BitLocker Recovery Keys (stored in AD/Entra ID) form the standard workstation rescue workflow.',
+      ru: 'WinRE и ключи восстановления BitLocker в AD/Entra — стандартный сценарий спасения рабочих станций.'
+    }
+  },
+
+  // =========================================================================
   // LEVEL 2 DRILL-DOWN: NETWORKING STACK (`parentId: 'networking-stack'`)
   // =========================================================================
   {
@@ -1455,7 +1944,8 @@ export const WINDOWS_ARCH_NODES: WindowsArchNode[] = [
     id: 'phys-firmware',
     view: 'physical',
     layer: 'hardware',
-    badge: 'Pre-OS',
+    hasDrilldown: true,
+    badge: 'Pre-OS · Boot Flow',
     title: { en: 'Motherboard & UEFI / BIOS', ru: 'Материнская плата и UEFI / BIOS' },
     shortSubtitle: {
       en: 'POST hardware initialization, ACPI tables, Secure Boot, UEFI Boot Manager',

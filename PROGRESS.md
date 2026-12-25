@@ -5,10 +5,10 @@
 | Field | Value |
 | --- | --- |
 | Project | `Mentorium` (`Mentorium — Intelligent IT Learning Studio`, previously `SiNETx Mentor`) |
-| Active milestone | `Stage D` — Interactive `Network Explorer` (TCP/IP Stack, 7-Step Packet Journey, Enterprise & LAN) + Bidirectional `Windows Explorer` Bridges |
-| Last verified milestone | `Stage D` local build verified (`typecheck` 0 errors, `26/26` targeted Vitest incl. `networkExplorer.test.ts` + `windowsArchitecture.test.ts` + `ipcContract` + `securityAudit` + `i18n`, `verify:bundles` PASSED, real Electron Stage D round-trip bridge smoke check `ok: true`, `0` console errors) |
-| Overall status | `Stage D` complete — symmetrical two-pillar Mentorium architecture (`Windows Explorer` ↔ `Network Explorer` ↔ `Live Lab` ↔ `AI Mentor`) ready for owner manual `git commit` |
-| Next concrete action | Owner interactive test (`npm.cmd start`) & manual `git commit`, then optional Stage E (deep-dive Windows subsystems: `Boot & Recovery`, `System Services & svchost`, `Networking Stack L3 Live Check`) |
+| Active milestone | `Stage E` — Deep-Dive Windows Subsystems (`Boot & Recovery`, `System Services & svchost`, `Windows Networking Stack`) + Unified Read-Only Live Check & AI Mentor Analysis |
+| Last verified milestone | `Stage E` local build verified (`typecheck` 0 errors, `28/28` targeted Vitest incl. all 4 real Windows read-only Live Checks + `networkExplorer` + `ipcContract` + `securityAudit` + `i18n`, `verify:bundles` PASSED, real Electron Stage E smoke check `ok: true`, `0` console errors) |
+| Overall status | `Stage E` complete — ready for owner interactive test & manual `git commit` |
+| Next concrete action | Owner interactive test (`npm.cmd start`) & manual `git commit`, then optional `v1.8.0` version bump & Windows NSIS/Portable packaging (`npm.cmd run dist`) |
 
 ## Completed Releases
 
