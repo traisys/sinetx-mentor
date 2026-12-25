@@ -14,8 +14,15 @@ export interface NavItem {
   icon: ReactNode;
 }
 
-export interface SidebarProps {
+export interface NavGroup {
+  id: string;
+  label: string;
   items: NavItem[];
+}
+
+export interface SidebarProps {
+  items?: NavItem[];
+  groups?: NavGroup[];
   footerItems?: NavItem[];
   activeId: string;
   onSelect: (id: string) => void;
@@ -134,7 +141,8 @@ function SidebarNavButton({
  *  - Main items at the top, utility/Settings items pinned to the bottom
  */
 export function Sidebar({
-  items,
+  items = [],
+  groups,
   footerItems = [],
   activeId,
   onSelect,
@@ -147,6 +155,8 @@ export function Sidebar({
 }: SidebarProps) {
   const tokens = THEME_COLORS[resolvedTheme];
   const toggleLabel = collapsed ? expandLabel : collapseLabel;
+  const hasGroups = Boolean(groups && groups.length > 0);
+  const topLabel = hasGroups ? groups![0].label : sectionLabel;
 
   return (
     <Box
@@ -188,7 +198,7 @@ export function Sidebar({
               fontSize: '0.68rem'
             }}
           >
-            {sectionLabel}
+            {topLabel}
           </Typography>
         )}
         <Tooltip title={toggleLabel} placement={collapsed ? 'right' : 'bottom'}>
@@ -220,16 +230,60 @@ export function Sidebar({
           gap: 0.5
         }}
       >
-        {items.map((item) => (
-          <SidebarNavButton
-            key={item.id}
-            item={item}
-            active={item.id === activeId}
-            collapsed={collapsed}
-            resolvedTheme={resolvedTheme}
-            onClick={() => onSelect(item.id)}
-          />
-        ))}
+        {hasGroups
+          ? groups!.map((group, idx) => (
+              <Box
+                key={group.id}
+                sx={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 0.5,
+                  mt: idx === 0 ? 0 : 1.25
+                }}
+              >
+                {idx > 0 &&
+                  (collapsed ? (
+                    <Divider sx={{ my: 0.5 }} />
+                  ) : (
+                    <Typography
+                      variant="caption"
+                      noWrap
+                      sx={{
+                        px: 0.75,
+                        pt: 0.25,
+                        pb: 0.25,
+                        fontWeight: 700,
+                        letterSpacing: '0.06em',
+                        color: 'text.secondary',
+                        fontSize: '0.66rem',
+                        textTransform: 'uppercase'
+                      }}
+                    >
+                      {group.label}
+                    </Typography>
+                  ))}
+                {group.items.map((item) => (
+                  <SidebarNavButton
+                    key={item.id}
+                    item={item}
+                    active={item.id === activeId}
+                    collapsed={collapsed}
+                    resolvedTheme={resolvedTheme}
+                    onClick={() => onSelect(item.id)}
+                  />
+                ))}
+              </Box>
+            ))
+          : items.map((item) => (
+              <SidebarNavButton
+                key={item.id}
+                item={item}
+                active={item.id === activeId}
+                collapsed={collapsed}
+                resolvedTheme={resolvedTheme}
+                onClick={() => onSelect(item.id)}
+              />
+            ))}
       </Box>
 
       {footerItems.length > 0 && (

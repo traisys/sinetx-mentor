@@ -13,6 +13,8 @@ import {
 } from '@mui/material';
 import { ThemeProvider } from '@mui/material/styles';
 import DashboardOutlinedIcon from '@mui/icons-material/DashboardOutlined';
+import ExploreOutlinedIcon from '@mui/icons-material/ExploreOutlined';
+import LanOutlinedIcon from '@mui/icons-material/LanOutlined';
 import RadarOutlinedIcon from '@mui/icons-material/RadarOutlined';
 import TravelExploreOutlinedIcon from '@mui/icons-material/TravelExploreOutlined';
 import CompareArrowsOutlinedIcon from '@mui/icons-material/CompareArrowsOutlined';
@@ -23,19 +25,20 @@ import SecurityOutlinedIcon from '@mui/icons-material/SecurityOutlined';
 import NetworkCheckOutlinedIcon from '@mui/icons-material/NetworkCheckOutlined';
 import AdminPanelSettingsOutlinedIcon from '@mui/icons-material/AdminPanelSettingsOutlined';
 import TerminalOutlinedIcon from '@mui/icons-material/TerminalOutlined';
-import LibraryBooksOutlinedIcon from '@mui/icons-material/LibraryBooksOutlined';
-import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined';
 import HelpOutlineOutlinedIcon from '@mui/icons-material/HelpOutlineOutlined';
 import SearchOutlinedIcon from '@mui/icons-material/SearchOutlined';
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 import AutoStoriesOutlinedIcon from '@mui/icons-material/AutoStoriesOutlined';
 import { I18nProvider, useI18n } from './i18n';
 import { buildTheme } from './theme';
-import { AppShell, type NavItem, useThemeMode } from './shell';
+import { AppShell, type NavGroup, type NavItem, useThemeMode } from './shell';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { DashboardView, type ThroughputPoint } from '../modules/dashboard';
 import { createPendingDiagnostics, type DiagnosticBanner } from '../modules/diagnostics';
 import { AiMentorWidget, LoupeOverlay } from '../modules/ai-mentor';
+import type { KnowledgeHubTab } from '../modules/knowledge-hub';
+import { LiveLabTabBar } from '../modules/live-lab';
+import { StudioHomeView } from '../modules/studio-home';
 import type { PacketAnalyzerBanner } from '../modules/packet-analyzer';
 import type { DocTargetPageId } from '../modules/documentation/types';
 import type {
@@ -44,15 +47,12 @@ import type {
   PendingLoupeAttachment
 } from '../shared/aiTypes';
 
-const MentorWikiView = lazy(() =>
-  import('../modules/ai-mentor').then((m) => ({ default: m.MentorWikiView }))
+const KnowledgeHubView = lazy(() =>
+  import('../modules/knowledge-hub').then((m) => ({ default: m.KnowledgeHubView }))
 );
 
 const DocumentationView = lazy(() =>
   import('../modules/documentation').then((m) => ({ default: m.DocumentationView }))
-);
-const KnowledgeBaseView = lazy(() =>
-  import('../modules/knowledge-base').then((m) => ({ default: m.KnowledgeBaseView }))
 );
 const PowerShellConsoleView = lazy(() =>
   import('../modules/powershell-console').then((m) => ({ default: m.PowerShellConsoleView }))
@@ -116,21 +116,19 @@ import type {
 } from '../shared/types';
 
 type PageId =
-  | 'dashboard'
-  | 'packet-analyzer'
-  | 'network-scanner'
-  | 'connections'
-  | 'wireless'
-  | 'topology'
-  | 'http-analyzer'
-  | 'security-reports'
-  | 'network-diagnostics'
+  | 'studio-home'
+  | 'network-live'
+  | 'traffic-lab'
+  | 'lan-security'
   | 'windows-tools'
-  | 'mentor-wiki'
+  | 'knowledge-hub'
   | 'powershell-console'
-  | 'knowledge-base'
   | 'documentation'
   | 'settings';
+
+type NetworkLiveTab = 'overview' | 'connections' | 'wireless' | 'diagnostics';
+type TrafficLabTab = 'packets' | 'http';
+type LanSecurityTab = 'scanner' | 'topology' | 'security';
 
 const MODULE_DOC_ARTICLE_MAP: Record<DocTargetPageId, string> = {
   dashboard: 'dash-metrics',
@@ -177,57 +175,44 @@ function AppContent() {
   const { language, setLanguage, t } = useI18n();
   const { themePreference, setThemePreference, resolvedTheme, setSystemResolved } = useThemeMode();
 
-  const navItems: NavItem[] = useMemo(
+  const navGroups: NavGroup[] = useMemo(
     () => [
       {
-        id: 'dashboard',
-        label: t('nav.dashboard'),
-        icon: <DashboardOutlinedIcon />
+        id: 'explore',
+        label: t('nav.group.explore'),
+        items: [
+          {
+            id: 'studio-home',
+            label: t('nav.studioHome'),
+            icon: <ExploreOutlinedIcon />
+          }
+        ]
       },
       {
-        id: 'packet-analyzer',
-        label: t('nav.packetAnalyzer'),
-        icon: <RadarOutlinedIcon />
-      },
-      {
-        id: 'network-scanner',
-        label: t('nav.networkScanner'),
-        icon: <TravelExploreOutlinedIcon />
-      },
-      {
-        id: 'connections',
-        label: t('nav.connections'),
-        icon: <CompareArrowsOutlinedIcon />
-      },
-      {
-        id: 'wireless',
-        label: t('nav.wireless'),
-        icon: <WifiOutlinedIcon />
-      },
-      {
-        id: 'topology',
-        label: t('nav.topology'),
-        icon: <AccountTreeOutlinedIcon />
-      },
-      {
-        id: 'http-analyzer',
-        label: t('nav.httpAnalyzer'),
-        icon: <HttpOutlinedIcon />
-      },
-      {
-        id: 'security-reports',
-        label: t('nav.securityReports'),
-        icon: <SecurityOutlinedIcon />
-      },
-      {
-        id: 'network-diagnostics',
-        label: t('nav.networkDiagnostics'),
-        icon: <NetworkCheckOutlinedIcon />
-      },
-      {
-        id: 'windows-tools',
-        label: t('nav.windowsTools'),
-        icon: <AdminPanelSettingsOutlinedIcon />
+        id: 'live-lab',
+        label: t('nav.group.liveLab'),
+        items: [
+          {
+            id: 'network-live',
+            label: t('nav.networkLive'),
+            icon: <LanOutlinedIcon />
+          },
+          {
+            id: 'traffic-lab',
+            label: t('nav.trafficLab'),
+            icon: <RadarOutlinedIcon />
+          },
+          {
+            id: 'lan-security',
+            label: t('nav.lanSecurity'),
+            icon: <SecurityOutlinedIcon />
+          },
+          {
+            id: 'windows-tools',
+            label: t('nav.windowsTools'),
+            icon: <AdminPanelSettingsOutlinedIcon />
+          }
+        ]
       }
     ],
     [t]
@@ -235,16 +220,18 @@ function AppContent() {
 
   const footerNavItems: NavItem[] = useMemo(
     () => [
-      { id: 'mentor-wiki', label: t('nav.mentorWiki'), icon: <AutoStoriesOutlinedIcon /> },
+      { id: 'knowledge-hub', label: t('nav.knowledgeHub'), icon: <AutoStoriesOutlinedIcon /> },
       { id: 'powershell-console', label: t('nav.powershellConsole'), icon: <TerminalOutlinedIcon /> },
-      { id: 'knowledge-base', label: t('nav.knowledgeBase'), icon: <LibraryBooksOutlinedIcon /> },
-      { id: 'documentation', label: t('nav.documentation'), icon: <MenuBookOutlinedIcon /> },
       { id: 'settings', label: t('nav.settings'), icon: <SettingsOutlinedIcon /> }
     ],
     [t]
   );
 
-  const [activePage, setActivePage] = useState<PageId>('dashboard');
+  const [activePage, setActivePage] = useState<PageId>('studio-home');
+  const [networkLiveTab, setNetworkLiveTab] = useState<NetworkLiveTab>('overview');
+  const [trafficLabTab, setTrafficLabTab] = useState<TrafficLabTab>('packets');
+  const [lanSecurityTab, setLanSecurityTab] = useState<LanSecurityTab>('scanner');
+  const [knowledgeHubTab, setKnowledgeHubTab] = useState<KnowledgeHubTab>('wiki');
   const [selectedDocArticleId, setSelectedDocArticleId] = useState<string>('gs-overview');
   const [consolePrefill, setConsolePrefill] = useState<ConsolePrefillPayload | null>(null);
   const [aiSettings, setAiSettings] = useState<AiMentorSettingsView | null>(null);
@@ -408,14 +395,14 @@ function AppContent() {
   }, [api]);
 
   useEffect(() => {
-    if (!api || activePage !== 'dashboard') return undefined;
+    if (!api || activePage !== 'network-live' || networkLiveTab !== 'overview') return undefined;
     void pollTelemetry(false);
     if (!dashboardPolling) return undefined;
     const timer = setInterval(() => {
       void pollTelemetry(false);
     }, 2500);
     return () => clearInterval(timer);
-  }, [api, activePage, dashboardPolling, pollTelemetry]);
+  }, [api, activePage, networkLiveTab, dashboardPolling, pollTelemetry]);
 
   const resetInspectionAndFilter = useCallback(() => {
     inspectRequestIdRef.current += 1;
@@ -845,19 +832,86 @@ function AppContent() {
 
   const theme = useMemo(() => buildTheme(resolvedTheme), [resolvedTheme]);
 
+  const navigateToDocTarget = useCallback((target: DocTargetPageId) => {
+    switch (target) {
+      case 'dashboard':
+        setNetworkLiveTab('overview');
+        setActivePage('network-live');
+        break;
+      case 'connections':
+        setNetworkLiveTab('connections');
+        setActivePage('network-live');
+        break;
+      case 'wireless':
+        setNetworkLiveTab('wireless');
+        setActivePage('network-live');
+        break;
+      case 'network-diagnostics':
+        setNetworkLiveTab('diagnostics');
+        setActivePage('network-live');
+        break;
+      case 'packet-analyzer':
+        setTrafficLabTab('packets');
+        setActivePage('traffic-lab');
+        break;
+      case 'http-analyzer':
+        setTrafficLabTab('http');
+        setActivePage('traffic-lab');
+        break;
+      case 'network-scanner':
+        setLanSecurityTab('scanner');
+        setActivePage('lan-security');
+        break;
+      case 'topology':
+        setLanSecurityTab('topology');
+        setActivePage('lan-security');
+        break;
+      case 'security-reports':
+        setLanSecurityTab('security');
+        setActivePage('lan-security');
+        break;
+      case 'settings':
+        setActivePage('settings');
+        break;
+    }
+  }, []);
+
   const handleOpenContextualHelp = useCallback(() => {
     if (activePage !== 'documentation') {
-      const mapped =
-        activePage === 'knowledge-base' ||
-        activePage === 'powershell-console' ||
-        activePage === 'windows-tools' ||
-        activePage === 'mentor-wiki'
-          ? 'gs-overview'
-          : MODULE_DOC_ARTICLE_MAP[activePage];
-      if (mapped) setSelectedDocArticleId(mapped);
+      let target: DocTargetPageId | null = null;
+      if (activePage === 'network-live') {
+        target =
+          networkLiveTab === 'overview'
+            ? 'dashboard'
+            : networkLiveTab === 'connections'
+              ? 'connections'
+              : networkLiveTab === 'wireless'
+                ? 'wireless'
+                : 'network-diagnostics';
+      } else if (activePage === 'traffic-lab') {
+        target = trafficLabTab === 'packets' ? 'packet-analyzer' : 'http-analyzer';
+      } else if (activePage === 'lan-security') {
+        target =
+          lanSecurityTab === 'scanner'
+            ? 'network-scanner'
+            : lanSecurityTab === 'topology'
+              ? 'topology'
+              : 'security-reports';
+      } else if (activePage === 'settings') {
+        target = 'settings';
+      }
+      setSelectedDocArticleId(target ? MODULE_DOC_ARTICLE_MAP[target] : 'gs-overview');
     }
     setActivePage('documentation');
-  }, [activePage]);
+  }, [activePage, networkLiveTab, trafficLabTab, lanSecurityTab]);
+
+  const effectiveAiContextPage = useMemo(() => {
+    if (activePage === 'network-live') return `network-live:${networkLiveTab}`;
+    if (activePage === 'traffic-lab') return `traffic-lab:${trafficLabTab}`;
+    if (activePage === 'lan-security') return `lan-security:${lanSecurityTab}`;
+    if (activePage === 'knowledge-hub') return `knowledge-hub:${knowledgeHubTab}`;
+    return activePage;
+  }, [activePage, networkLiveTab, trafficLabTab, lanSecurityTab, knowledgeHubTab]);
 
   const titleBarTokens = THEME_COLORS[resolvedTheme];
 
@@ -1060,7 +1114,7 @@ function AppContent() {
           darkTooltip: t('theme.dark'),
           systemTooltip: t('theme.system')
         }}
-        navItems={navItems}
+        navGroups={navGroups}
         footerNavItems={footerNavItems}
         activeNavId={activePage}
         onNavSelect={(id) => setActivePage(id as PageId)}
@@ -1071,16 +1125,15 @@ function AppContent() {
         sidebarCollapseLabel={t('nav.collapseSidebar')}
         statusBar={statusBarContent}
         fullHeight={
-          activePage === 'packet-analyzer' ||
+          (activePage === 'traffic-lab' && trafficLabTab === 'packets') ||
           activePage === 'documentation' ||
-          activePage === 'knowledge-base' ||
+          activePage === 'knowledge-hub' ||
           activePage === 'powershell-console' ||
-          activePage === 'windows-tools' ||
-          activePage === 'mentor-wiki'
+          activePage === 'windows-tools'
         }
       >
         <ErrorBoundary
-          resetKey={activePage}
+          resetKey={effectiveAiContextPage}
           title={t('error.boundary.title')}
           description={t('error.boundary.desc')}
           reloadLabel={t('error.boundary.reload')}
@@ -1095,47 +1148,158 @@ function AppContent() {
               </Stack>
             }
           >
-            {activePage === 'dashboard' ? (
-              <DashboardView
-                telemetry={telemetry}
-                history={throughputHistory}
-                loading={telemetryLoading}
-                pollingEnabled={dashboardPolling}
-                onTogglePolling={setDashboardPolling}
-                onRefresh={() => void pollTelemetry(true)}
+            {activePage === 'studio-home' ? (
+              <StudioHomeView
+                resolvedTheme={resolvedTheme}
                 captureEnv={captureEnv}
-                captureStatus={captureStatus}
-                topApps={topApps}
-                securitySummary={securitySummary}
-                speedTest={speedTest}
-                onStartSpeedTest={() => void handleStartSpeedTest()}
-                onStopSpeedTest={() => void handleStopSpeedTest()}
-                onOpenPacketAnalyzer={() => setActivePage('packet-analyzer')}
-                onOpenScanner={() => setActivePage('network-scanner')}
-                onOpenConnections={() => setActivePage('connections')}
-                onOpenTopology={() => setActivePage('topology')}
-                onOpenHttp={() => setActivePage('http-analyzer')}
-                onOpenSecurity={() => setActivePage('security-reports')}
-                onOpenDiagnostics={() => setActivePage('network-diagnostics')}
-                resolvedTheme={resolvedTheme}
+                onOpenNetworkLive={(tab = 'overview') => {
+                  setNetworkLiveTab(tab);
+                  setActivePage('network-live');
+                }}
+                onOpenTrafficLab={(tab = 'packets') => {
+                  setTrafficLabTab(tab);
+                  setActivePage('traffic-lab');
+                }}
+                onOpenLanSecurity={(tab = 'scanner') => {
+                  setLanSecurityTab(tab);
+                  setActivePage('lan-security');
+                }}
+                onOpenWindowsTools={() => setActivePage('windows-tools')}
+                onOpenKnowledgeHub={(tab = 'wiki') => {
+                  setKnowledgeHubTab(tab);
+                  setActivePage('knowledge-hub');
+                }}
+                onOpenConsole={() => setActivePage('powershell-console')}
+                onStartLoupe={() => setLoupeActive(true)}
+                onAskMentorPrompt={(text) =>
+                  setPendingMentorPrompt({ id: `home-${Date.now()}`, text })
+                }
+                onContinueSession={(session) => setRestoreMentorSession(session)}
               />
-            ) : activePage === 'network-scanner' ? (
-              <NetworkScannerView />
-            ) : activePage === 'connections' ? (
-              <ConnectionMonitorView />
-            ) : activePage === 'wireless' ? (
-              <WirelessAnalyzerView resolvedTheme={resolvedTheme} />
-            ) : activePage === 'topology' ? (
-              <NetworkTopologyView resolvedTheme={resolvedTheme} />
-            ) : activePage === 'http-analyzer' ? (
-              <HttpAnalyzerView />
-            ) : activePage === 'security-reports' ? (
-              <SecurityReportsView />
-            ) : activePage === 'network-diagnostics' ? (
-              <NetworkDiagnosticsView
-                defaultGateway={telemetry?.defaultGateway}
-                resolvedTheme={resolvedTheme}
-              />
+            ) : activePage === 'network-live' ? (
+              <Box>
+                <LiveLabTabBar
+                  value={networkLiveTab}
+                  onChange={setNetworkLiveTab}
+                  tabs={[
+                    { id: 'overview', label: t('nav.dashboard'), icon: <DashboardOutlinedIcon /> },
+                    { id: 'connections', label: t('nav.connections'), icon: <CompareArrowsOutlinedIcon /> },
+                    { id: 'wireless', label: t('nav.wireless'), icon: <WifiOutlinedIcon /> },
+                    { id: 'diagnostics', label: t('nav.networkDiagnostics'), icon: <NetworkCheckOutlinedIcon /> }
+                  ]}
+                />
+                {networkLiveTab === 'overview' ? (
+                  <DashboardView
+                    telemetry={telemetry}
+                    history={throughputHistory}
+                    loading={telemetryLoading}
+                    pollingEnabled={dashboardPolling}
+                    onTogglePolling={setDashboardPolling}
+                    onRefresh={() => void pollTelemetry(true)}
+                    captureEnv={captureEnv}
+                    captureStatus={captureStatus}
+                    topApps={topApps}
+                    securitySummary={securitySummary}
+                    speedTest={speedTest}
+                    onStartSpeedTest={() => void handleStartSpeedTest()}
+                    onStopSpeedTest={() => void handleStopSpeedTest()}
+                    onOpenPacketAnalyzer={() => navigateToDocTarget('packet-analyzer')}
+                    onOpenScanner={() => navigateToDocTarget('network-scanner')}
+                    onOpenConnections={() => setNetworkLiveTab('connections')}
+                    onOpenTopology={() => navigateToDocTarget('topology')}
+                    onOpenHttp={() => navigateToDocTarget('http-analyzer')}
+                    onOpenSecurity={() => navigateToDocTarget('security-reports')}
+                    onOpenDiagnostics={() => setNetworkLiveTab('diagnostics')}
+                    resolvedTheme={resolvedTheme}
+                  />
+                ) : networkLiveTab === 'connections' ? (
+                  <ConnectionMonitorView />
+                ) : networkLiveTab === 'wireless' ? (
+                  <WirelessAnalyzerView resolvedTheme={resolvedTheme} />
+                ) : (
+                  <NetworkDiagnosticsView
+                    defaultGateway={telemetry?.defaultGateway}
+                    resolvedTheme={resolvedTheme}
+                  />
+                )}
+              </Box>
+            ) : activePage === 'traffic-lab' ? (
+              <Box
+                sx={
+                  trafficLabTab === 'packets'
+                    ? { flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }
+                    : undefined
+                }
+              >
+                <LiveLabTabBar
+                  value={trafficLabTab}
+                  onChange={setTrafficLabTab}
+                  tabs={[
+                    { id: 'packets', label: t('nav.packetAnalyzer'), icon: <RadarOutlinedIcon /> },
+                    { id: 'http', label: t('nav.httpAnalyzer'), icon: <HttpOutlinedIcon /> }
+                  ]}
+                />
+                {trafficLabTab === 'packets' ? (
+                  <Box sx={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+                    <PacketAnalyzerView
+                      captureEnv={captureEnv}
+                      adapters={adapters}
+                      adaptersLoading={adaptersLoading}
+                      selectedAdapterId={selectedAdapterId}
+                      onSelectAdapter={setSelectedAdapterId}
+                      onRefreshAdapters={() => void refreshCaptureToolsAndAdapters()}
+                      captureStatus={captureStatus}
+                      packets={packets}
+                      bufferTrimmed={bufferTrimmed}
+                      maxPacketBuffer={persisted?.maxPacketBuffer ?? APP_CONFIG.capture.defaultMaxBuffer}
+                      errorMessage={captureError}
+                      onDismissError={() => setCaptureError(null)}
+                      actionBanner={packetBanner}
+                      onDismissActionBanner={() => setPacketBanner(null)}
+                      onStartCapture={() => void handleStartCapture()}
+                      onStopCapture={() => void handleStopCapture()}
+                      onRestartCapture={() => void handleRestartCapture()}
+                      onClearPackets={handleClearPackets}
+                      onOpenPcap={() => void handleOpenPcap()}
+                      onSavePcap={() => void handleSavePcap()}
+                      pcapBusy={pcapBusy}
+                      selectedPacketNo={selectedPacketNo}
+                      dissection={dissection}
+                      dissectionLoading={dissectionLoading}
+                      onSelectPacket={(packet) => void handleSelectPacket(packet)}
+                      displayFilterActive={displayFilterActive}
+                      displayFilterMatchedSet={displayFilterMatchedSet}
+                      displayFilterError={displayFilterError}
+                      displayFilterLoading={displayFilterLoading}
+                      onApplyDisplayFilter={(expr) => void handleApplyDisplayFilter(expr)}
+                      onClearDisplayFilter={handleClearDisplayFilter}
+                      onOpenSettings={() => setActivePage('settings')}
+                      resolvedTheme={resolvedTheme}
+                    />
+                  </Box>
+                ) : (
+                  <HttpAnalyzerView />
+                )}
+              </Box>
+            ) : activePage === 'lan-security' ? (
+              <Box>
+                <LiveLabTabBar
+                  value={lanSecurityTab}
+                  onChange={setLanSecurityTab}
+                  tabs={[
+                    { id: 'scanner', label: t('nav.networkScanner'), icon: <TravelExploreOutlinedIcon /> },
+                    { id: 'topology', label: t('nav.topology'), icon: <AccountTreeOutlinedIcon /> },
+                    { id: 'security', label: t('nav.securityReports'), icon: <SecurityOutlinedIcon /> }
+                  ]}
+                />
+                {lanSecurityTab === 'scanner' ? (
+                  <NetworkScannerView />
+                ) : lanSecurityTab === 'topology' ? (
+                  <NetworkTopologyView resolvedTheme={resolvedTheme} />
+                ) : (
+                  <SecurityReportsView />
+                )}
+              </Box>
             ) : activePage === 'windows-tools' ? (
               <WindowsToolsView
                 onOpenInConsole={(payload) => {
@@ -1143,8 +1307,10 @@ function AppContent() {
                   setActivePage('powershell-console');
                 }}
               />
-            ) : activePage === 'mentor-wiki' ? (
-              <MentorWikiView
+            ) : activePage === 'knowledge-hub' ? (
+              <KnowledgeHubView
+                activeTab={knowledgeHubTab}
+                onTabChange={setKnowledgeHubTab}
                 resolvedTheme={resolvedTheme}
                 onOpenInConsole={(payload) => {
                   setConsolePrefill(payload);
@@ -1159,25 +1325,21 @@ function AppContent() {
               <PowerShellConsoleView
                 prefill={consolePrefill}
                 onConsumePrefill={() => setConsolePrefill(null)}
-                onOpenKnowledgeBase={() => setActivePage('knowledge-base')}
+                onOpenKnowledgeBase={() => {
+                  setKnowledgeHubTab('commands');
+                  setActivePage('knowledge-hub');
+                }}
                 onAskMentor={(text) =>
                   setPendingMentorPrompt({ id: `ps-${Date.now()}`, text })
                 }
-              />
-            ) : activePage === 'knowledge-base' ? (
-              <KnowledgeBaseView
-                onOpenInConsole={(payload) => {
-                  setConsolePrefill(payload);
-                  setActivePage('powershell-console');
-                }}
               />
             ) : activePage === 'documentation' ? (
               <DocumentationView
                 selectedArticleId={selectedDocArticleId}
                 onSelectArticle={setSelectedDocArticleId}
-                onOpenModule={(pageId) => setActivePage(pageId)}
+                onOpenModule={navigateToDocTarget}
               />
-            ) : activePage === 'settings' ? (
+            ) : (
               <SettingsPage
                 themePreference={themePreference}
                 resolvedTheme={resolvedTheme}
@@ -1209,49 +1371,13 @@ function AppContent() {
                 aiSettings={aiSettings}
                 onAiSettingsUpdated={setAiSettings}
               />
-            ) : (
-              <PacketAnalyzerView
-                captureEnv={captureEnv}
-                adapters={adapters}
-                adaptersLoading={adaptersLoading}
-                selectedAdapterId={selectedAdapterId}
-                onSelectAdapter={setSelectedAdapterId}
-                onRefreshAdapters={() => void refreshCaptureToolsAndAdapters()}
-                captureStatus={captureStatus}
-                packets={packets}
-                bufferTrimmed={bufferTrimmed}
-                maxPacketBuffer={persisted?.maxPacketBuffer ?? APP_CONFIG.capture.defaultMaxBuffer}
-                errorMessage={captureError}
-                onDismissError={() => setCaptureError(null)}
-                actionBanner={packetBanner}
-                onDismissActionBanner={() => setPacketBanner(null)}
-                onStartCapture={() => void handleStartCapture()}
-                onStopCapture={() => void handleStopCapture()}
-                onRestartCapture={() => void handleRestartCapture()}
-                onClearPackets={handleClearPackets}
-                onOpenPcap={() => void handleOpenPcap()}
-                onSavePcap={() => void handleSavePcap()}
-                pcapBusy={pcapBusy}
-                selectedPacketNo={selectedPacketNo}
-                dissection={dissection}
-                dissectionLoading={dissectionLoading}
-                onSelectPacket={(packet) => void handleSelectPacket(packet)}
-                displayFilterActive={displayFilterActive}
-                displayFilterMatchedSet={displayFilterMatchedSet}
-                displayFilterError={displayFilterError}
-                displayFilterLoading={displayFilterLoading}
-                onApplyDisplayFilter={(expr) => void handleApplyDisplayFilter(expr)}
-                onClearDisplayFilter={handleClearDisplayFilter}
-                onOpenSettings={() => setActivePage('settings')}
-                resolvedTheme={resolvedTheme}
-              />
             )}
           </Suspense>
         </ErrorBoundary>
       </AppShell>
       <AiMentorWidget
         aiSettings={aiSettings}
-        activePage={activePage}
+        activePage={effectiveAiContextPage}
         resolvedTheme={resolvedTheme}
         sidebarCollapsed={sidebarCollapsed}
         loupeActive={loupeActive}

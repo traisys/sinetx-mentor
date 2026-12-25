@@ -3,6 +3,7 @@ export {
   Sidebar,
   SIDEBAR_COLLAPSED_WIDTH,
   SIDEBAR_EXPANDED_WIDTH,
+  type NavGroup,
   type NavItem,
   type SidebarProps
 } from './Sidebar';

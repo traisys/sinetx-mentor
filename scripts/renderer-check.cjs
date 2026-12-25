@@ -336,7 +336,11 @@ app.whenReady().then(async () => {
         hasTopLangToggle: Boolean(langRuBtn && langEnBtn),
         loadedTextLen: rootText.length,
         hasDocsHeading: rootText.includes('Documentation & Guide') || rootText.includes('Документация и обучение'),
-        hasDashboardArticle: rootText.includes('Reading Live Throughput') || rootText.includes('Как читать графики трафика')
+        hasDashboardArticle:
+          rootText.includes('Welcome to') ||
+          rootText.includes('Добро пожаловать') ||
+          rootText.includes('Reading Live Throughput') ||
+          rootText.includes('Как читать графики трафика')
       });
     })()
   `);
@@ -362,11 +366,17 @@ app.whenReady().then(async () => {
       await window.bava.toggleKnowledgeFavorite('kb-net-adapter');
 
       const navBtns = Array.from(document.querySelectorAll('[role="button"], button'));
-      const kbNav = navBtns.find((el) => /Knowledge Base|База знаний/.test(el.textContent || ''));
+      const kbNav = navBtns.find((el) => /Knowledge Hub|Центр знаний|Knowledge Base|База знаний/.test(el.textContent || ''));
       let uiRendered = false;
       if (kbNav) {
         kbNav.click();
-        await new Promise((r) => setTimeout(r, 900));
+        await new Promise((r) => setTimeout(r, 700));
+        const tabs = Array.from(document.querySelectorAll('[role="tab"], button'));
+        const cmdTab = tabs.find((el) => /Command Library|Библиотека команд/.test(el.textContent || ''));
+        if (cmdTab) {
+          cmdTab.click();
+          await new Promise((r) => setTimeout(r, 700));
+        }
         const txt = document.querySelector('#root')?.innerText || '';
         uiRendered = (txt.includes('Network Knowledge Base') || txt.includes('База сетевых знаний')) && txt.includes('Get-NetAdapter');
       }

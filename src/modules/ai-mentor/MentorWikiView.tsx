@@ -47,24 +47,32 @@ import type { ConsolePrefillPayload } from '../../shared/consoleTypes';
 import type { ResolvedTheme } from '../../shared/types';
 import { MentorMarkdown } from './MentorMarkdown';
 
+export type MentorWikiSubTab = 'wiki' | 'history' | 'profile';
+
 export interface MentorWikiViewProps {
   resolvedTheme: ResolvedTheme;
   onOpenInConsole: (payload: ConsolePrefillPayload) => void;
   onContinueSession: (session: MentorChatSessionRecord) => void;
   onAskMentorPrompt: (prompt: string) => void;
+  controlledSubTab?: MentorWikiSubTab;
+  hideHeader?: boolean;
 }
 
-type ActiveSubTab = 'wiki' | 'history' | 'profile';
+type ActiveSubTab = MentorWikiSubTab;
 type CategoryFilter = 'all' | 'saved' | 'favorites' | MentorWikiCategory;
 
 export function MentorWikiView({
   resolvedTheme,
   onOpenInConsole,
   onContinueSession,
-  onAskMentorPrompt
+  onAskMentorPrompt,
+  controlledSubTab,
+  hideHeader = false
 }: MentorWikiViewProps) {
   const { t } = useI18n();
-  const [subTab, setSubTab] = useState<ActiveSubTab>('wiki');
+  const [internalSubTab, setInternalSubTab] = useState<ActiveSubTab>('wiki');
+  const subTab = controlledSubTab ?? internalSubTab;
+  const setSubTab = setInternalSubTab;
 
   // Wiki state
   const [wikiEntries, setWikiEntries] = useState<MentorWikiEntry[]>([]);
@@ -254,25 +262,41 @@ export function MentorWikiView({
   return (
     <Stack spacing={1.5} sx={{ height: '100%', minHeight: 0 }}>
       {/* Header */}
-      <Stack direction="row" alignItems="center" justifyContent="space-between" flexWrap="wrap" gap={1}>
-        <Box>
-          <Typography variant="h6" sx={{ fontWeight: 700, lineHeight: 1.2 }}>
-            {t('ai.wiki.title')}
-          </Typography>
-          <Typography variant="caption" color="text.secondary">
-            {t('ai.wiki.subtitle')}
-          </Typography>
-        </Box>
-        <Button
-          size="small"
-          variant="contained"
-          startIcon={<AddIcon fontSize="small" />}
-          onClick={openNewDialog}
-          sx={{ textTransform: 'none' }}
-        >
-          {t('ai.wiki.addNote')}
-        </Button>
-      </Stack>
+      {!hideHeader && (
+        <Stack direction="row" alignItems="center" justifyContent="space-between" flexWrap="wrap" gap={1}>
+          <Box>
+            <Typography variant="h6" sx={{ fontWeight: 700, lineHeight: 1.2 }}>
+              {t('ai.wiki.title')}
+            </Typography>
+            <Typography variant="caption" color="text.secondary">
+              {t('ai.wiki.subtitle')}
+            </Typography>
+          </Box>
+          <Button
+            size="small"
+            variant="contained"
+            startIcon={<AddIcon fontSize="small" />}
+            onClick={openNewDialog}
+            sx={{ textTransform: 'none' }}
+          >
+            {t('ai.wiki.addNote')}
+          </Button>
+        </Stack>
+      )}
+
+      {hideHeader && subTab === 'wiki' && (
+        <Stack direction="row" justifyContent="flex-end">
+          <Button
+            size="small"
+            variant="contained"
+            startIcon={<AddIcon fontSize="small" />}
+            onClick={openNewDialog}
+            sx={{ textTransform: 'none' }}
+          >
+            {t('ai.wiki.addNote')}
+          </Button>
+        </Stack>
+      )}
 
       {banner && (
         <Alert severity={banner.severity} onClose={() => setBanner(null)} sx={{ py: 0.35 }}>
@@ -281,38 +305,40 @@ export function MentorWikiView({
       )}
 
       {/* Sub-navigation tabs */}
-      <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
-        <Tabs
-          value={subTab}
-          onChange={(_e, v: ActiveSubTab) => {
-            setSubTab(v);
-            void loadData();
-          }}
-          sx={{ minHeight: 38 }}
-        >
-          <Tab
-            value="wiki"
-            icon={<MenuBookOutlinedIcon sx={{ fontSize: 17 }} />}
-            iconPosition="start"
-            label={`${t('ai.wiki.tabWiki')} (${wikiEntries.length})`}
-            sx={{ minHeight: 38, textTransform: 'none', fontWeight: 600 }}
-          />
-          <Tab
-            value="history"
-            icon={<HistoryOutlinedIcon sx={{ fontSize: 17 }} />}
-            iconPosition="start"
-            label={`${t('ai.wiki.tabHistory')} (${sessions.length})`}
-            sx={{ minHeight: 38, textTransform: 'none', fontWeight: 600 }}
-          />
-          <Tab
-            value="profile"
-            icon={<PsychologyOutlinedIcon sx={{ fontSize: 17 }} />}
-            iconPosition="start"
-            label={t('ai.wiki.tabProfile')}
-            sx={{ minHeight: 38, textTransform: 'none', fontWeight: 600 }}
-          />
-        </Tabs>
-      </Box>
+      {!controlledSubTab && (
+        <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
+          <Tabs
+            value={subTab}
+            onChange={(_e, v: ActiveSubTab) => {
+              setSubTab(v);
+              void loadData();
+            }}
+            sx={{ minHeight: 38 }}
+          >
+            <Tab
+              value="wiki"
+              icon={<MenuBookOutlinedIcon sx={{ fontSize: 17 }} />}
+              iconPosition="start"
+              label={`${t('ai.wiki.tabWiki')} (${wikiEntries.length})`}
+              sx={{ minHeight: 38, textTransform: 'none', fontWeight: 600 }}
+            />
+            <Tab
+              value="history"
+              icon={<HistoryOutlinedIcon sx={{ fontSize: 17 }} />}
+              iconPosition="start"
+              label={`${t('ai.wiki.tabHistory')} (${sessions.length})`}
+              sx={{ minHeight: 38, textTransform: 'none', fontWeight: 600 }}
+            />
+            <Tab
+              value="profile"
+              icon={<PsychologyOutlinedIcon sx={{ fontSize: 17 }} />}
+              iconPosition="start"
+              label={t('ai.wiki.tabProfile')}
+              sx={{ minHeight: 38, textTransform: 'none', fontWeight: 600 }}
+            />
+          </Tabs>
+        </Box>
+      )}
 
       {/* TAB 1: WIKI GLOSSARY */}
       {subTab === 'wiki' && (

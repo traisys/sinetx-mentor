@@ -5,10 +5,10 @@
 | Field | Value |
 | --- | --- |
 | Project | `Mentorium` (`Mentorium — Intelligent IT Learning Studio`, previously `SiNETx Mentor`) |
-| Active milestone | `1.7.5` (Rebrand to Mentorium, Tri-Color `MENTORIUM` TitleBar Wordmark & Safe User Data Migration) |
-| Last verified milestone | `v1.7.5` local build verified (`143/143` Vitest across `30/30` files, `102` IPC channels/events, stamped `Mentorium.exe` + `Mentorium-Setup-1.7.5-x64.exe` & `Mentorium-Portable-1.7.5-x64.exe`) |
-| Overall status | `v1.7.5` complete — ready for owner verification and manual commit |
-| Next concrete action | Owner interactive test of `Mentorium-Setup-1.7.5-x64.exe`, auto-migration from `%APPDATA%\sinetx-mentor`, and `git commit` |
+| Active milestone | `Stage A` — Studio Home, Grouped Sidebar (`Explore` / `Live Lab`), 3 Live Lab Hubs & Unified `Knowledge Hub` |
+| Last verified milestone | `Stage A` local build verified (`typecheck` 0 errors, `142/143` Vitest — `pcapIntegration` 0 packets on idle adapter, `verify:bundles` `102` channels, `renderer-check.cjs` `0` console errors & all UI checks `true`) |
+| Overall status | `Stage A` complete — ready for owner manual commit and transition to `Stage B` (`Windows Architecture Explorer`) |
+| Next concrete action | Owner interactive UI review & manual `git commit`, then begin `Stage B` (`Windows Architecture Explorer` Level 1+2 + contextual `AI Mentor`) |
 
 ## Completed Releases
 

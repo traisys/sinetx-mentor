@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Box } from '@mui/material';
-import { Sidebar, type NavItem } from './Sidebar';
+import { Sidebar, type NavGroup, type NavItem } from './Sidebar';
 import { StatusBar } from './StatusBar';
 import { TitleBar, type TitleBarLabels } from './TitleBar';
 import type { ResolvedTheme, ThemeName } from '../../shared/types';
@@ -17,6 +17,7 @@ export interface AppShellProps {
   titleBarRight?: ReactNode;
   titleBarLabels?: TitleBarLabels;
   navItems?: NavItem[];
+  navGroups?: NavGroup[];
   footerNavItems?: NavItem[];
   activeNavId?: string;
   onNavSelect?: (id: string) => void;
@@ -51,6 +52,7 @@ export function AppShell({
   titleBarRight,
   titleBarLabels,
   navItems,
+  navGroups,
   footerNavItems,
   activeNavId,
   onNavSelect,
@@ -65,7 +67,10 @@ export function AppShell({
   children
 }: AppShellProps) {
   const hasSidebar = Boolean(
-    navItems && navItems.length > 0 && activeNavId && onNavSelect && onToggleSidebar
+    ((navItems && navItems.length > 0) || (navGroups && navGroups.length > 0)) &&
+      activeNavId &&
+      onNavSelect &&
+      onToggleSidebar
   );
 
   return (
@@ -94,7 +99,8 @@ export function AppShell({
       <Box sx={{ flex: 1, minHeight: 0, display: 'flex', overflow: 'hidden' }}>
         {hasSidebar && (
           <Sidebar
-            items={navItems!}
+            items={navItems}
+            groups={navGroups}
             footerItems={footerNavItems}
             activeId={activeNavId!}
             onSelect={onNavSelect!}

@@ -2,7 +2,14 @@ export const EN_TRANSLATIONS = {
   // Shell & Navigation
   'app.subtitle': 'Intelligent IT Learning Studio',
   'nav.section': 'WORKSPACE',
-  'nav.dashboard': 'Dashboard',
+  'nav.group.explore': 'EXPLORE',
+  'nav.group.liveLab': 'LIVE LAB',
+  'nav.studioHome': 'Studio Home',
+  'nav.networkLive': 'Network Live',
+  'nav.trafficLab': 'Traffic & Protocols',
+  'nav.lanSecurity': 'LAN & Security',
+  'nav.knowledgeHub': 'Knowledge Hub',
+  'nav.dashboard': 'Overview',
   'nav.packetAnalyzer': 'Packet Analyzer',
   'nav.networkScanner': 'Network Scanner',
   'nav.connections': 'Connections',
@@ -26,6 +33,49 @@ export const EN_TRANSLATIONS = {
   'theme.short.light': 'Light',
   'theme.short.dark': 'Dark',
   'theme.short.system': 'System',
+
+  // Studio Home
+  'studioHome.badge': 'MENTORIUM STUDIO',
+  'studioHome.title': 'Interactive IT Architecture & Systems Studio',
+  'studioHome.subtitle':
+    'Explore how Windows internals, networking protocols, and live system telemetry connect — guided by visual maps, safe read-only diagnostics, and your contextual AI Mentor.',
+  'studioHome.action.askMentor': 'Ask AI Mentor',
+  'studioHome.section.tracks': 'EXPLORATION TRACKS',
+  'studioHome.track.windows.title': 'Windows Architecture & Internals',
+  'studioHome.track.windows.stageBadge': 'Explorer in Stage B',
+  'studioHome.track.windows.desc':
+    'Understand Windows as a connected architecture: User Mode, Kernel Mode, physical storage, system folders, and security subsystems like Windows Firewall (MpsSvc → BFE → WFP).',
+  'studioHome.track.windows.ctaMentor': 'Start with AI Mentor',
+  'studioHome.track.network.title': 'Network & Protocol Stack',
+  'studioHome.track.network.liveBadge': 'Live Lab Ready',
+  'studioHome.track.network.desc':
+    'Inspect real-time interfaces, TCP/UDP sockets, captured packets, HTTP/TLS flows, LAN topology, and DNS/DHCP behavior directly on your machine.',
+  'studioHome.track.network.ctaLive': 'Open Network Live',
+  'studioHome.track.network.ctaMentor': 'Packet Flow Guide',
+  'studioHome.section.liveLab': 'LIVE LAB WORKSPACES',
+  'studioHome.lab.networkLiveDesc': 'Real-time overview, active connections, Wi-Fi analysis, and Ping/Trace/DNS diagnostics.',
+  'studioHome.lab.trafficLabDesc': 'Live Npcap/TShark packet capture, protocol dissection, and HTTP/API traffic lab.',
+  'studioHome.lab.lanSecurityDesc': 'Subnet scanner, interactive LAN topology map, and security audit reports.',
+  'studioHome.lab.windowsToolsDesc': '50+ Windows admin consoles, Sysinternals-ready shortcuts, and Regedit quick-jumps.',
+  'studioHome.recentSessions.title': 'Recent AI Mentor Sessions',
+  'studioHome.recentSessions.viewAll': 'Open History',
+  'studioHome.recentSessions.empty':
+    'No saved AI Mentor sessions yet. Start a conversation or capture any screen element with Visual Loupe.',
+  'studioHome.recentSessions.messages': 'messages',
+  'studioHome.recentSessions.resume': 'Resume',
+  'studioHome.knowledge.desc':
+    'Unified offline Wiki glossary, personal saved AI notes, PowerShell/CMD/TShark command library, and adaptive learning profile.',
+  'studioHome.knowledge.wikiChip': '{count} Wiki articles',
+  'studioHome.knowledge.notesChip': '{count} saved notes',
+  'studioHome.knowledge.commandsChip': '{count} commands',
+
+  // Knowledge Hub
+  'knowledgeHub.title': 'Knowledge Hub',
+  'knowledgeHub.subtitle': 'Mentor Wiki, personal notes, PowerShell/CMD/TShark command library, chat history, and learning profile.',
+  'knowledgeHub.tab.wiki': 'Wiki & Notes',
+  'knowledgeHub.tab.commands': 'Command Library',
+  'knowledgeHub.tab.history': 'Chat History',
+  'knowledgeHub.tab.profile': 'Learning Profile',
 
   // Status bar
   'status.capture.idle': 'Capture: Idle',

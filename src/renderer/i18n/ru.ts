@@ -4,7 +4,14 @@ export const RU_TRANSLATIONS: TranslationDictionary = {
   // Shell & Navigation
   'app.subtitle': 'Интеллектуальная IT-студия обучения',
   'nav.section': 'РАБОЧАЯ ОБЛАСТЬ',
-  'nav.dashboard': 'Обзор сети',
+  'nav.group.explore': 'ИССЛЕДОВАНИЕ',
+  'nav.group.liveLab': 'ЛАБОРАТОРИЯ',
+  'nav.studioHome': 'Главная студия',
+  'nav.networkLive': 'Сеть Live',
+  'nav.trafficLab': 'Трафик и протоколы',
+  'nav.lanSecurity': 'LAN и безопасность',
+  'nav.knowledgeHub': 'Центр знаний',
+  'nav.dashboard': 'Обзор',
   'nav.packetAnalyzer': 'Анализатор пакетов',
   'nav.networkScanner': 'Сканер сети',
   'nav.connections': 'Соединения',
@@ -28,6 +35,49 @@ export const RU_TRANSLATIONS: TranslationDictionary = {
   'theme.short.light': 'Светлая',
   'theme.short.dark': 'Тёмная',
   'theme.short.system': 'Система',
+
+  // Studio Home
+  'studioHome.badge': 'СТУДИЯ MENTORIUM',
+  'studioHome.title': 'Интерактивная среда изучения систем и сетей',
+  'studioHome.subtitle':
+    'Исследуйте связь между внутренней архитектурой Windows, сетевыми протоколами и реальным состоянием системы — через схемы, безопасную диагностику и контекстного AI-ментора.',
+  'studioHome.action.askMentor': 'Спросить AI-ментора',
+  'studioHome.section.tracks': 'НАПРАВЛЕНИЯ ИССЛЕДОВАНИЯ',
+  'studioHome.track.windows.title': 'Архитектура и устройство Windows',
+  'studioHome.track.windows.stageBadge': 'Карта в Этапе B',
+  'studioHome.track.windows.desc':
+    'Изучайте Windows как единую систему: User Mode, Kernel Mode, накопители и файловую структуру, системные службы и Windows Firewall (MpsSvc → BFE → WFP).',
+  'studioHome.track.windows.ctaMentor': 'Начать с AI-ментором',
+  'studioHome.track.network.title': 'Сетевой стек и протоколы',
+  'studioHome.track.network.liveBadge': 'Лаборатория готова',
+  'studioHome.track.network.desc':
+    'Наблюдайте в реальном времени за сетевыми интерфейсами, TCP/UDP-сокетами, перехватом пакетов, HTTP/TLS-трафиком, топологией LAN и DNS/DHCP.',
+  'studioHome.track.network.ctaLive': 'Открыть Сеть Live',
+  'studioHome.track.network.ctaMentor': 'Путь пакета в Windows',
+  'studioHome.section.liveLab': 'ПРАКТИЧЕСКАЯ ЛАБОРАТОРИЯ (LIVE LAB)',
+  'studioHome.lab.networkLiveDesc': 'Живой обзор сети, соединения процессов, Wi-Fi анализ и диагностика Ping/Trace/DNS.',
+  'studioHome.lab.trafficLabDesc': 'Захват пакетов через Npcap/TShark, разбор протоколов и лаборатория HTTP/API.',
+  'studioHome.lab.lanSecurityDesc': 'Сканер подсети, интерактивная топология LAN и отчёты аудита безопасности.',
+  'studioHome.lab.windowsToolsDesc': '50+ системных оснасток Windows, быстрые переходы в Regedit и чтение реестра.',
+  'studioHome.recentSessions.title': 'Недавние сессии с AI-ментором',
+  'studioHome.recentSessions.viewAll': 'Вся история',
+  'studioHome.recentSessions.empty':
+    'Сохранённых сессий пока нет. Задайте вопрос AI-ментору или выделите любой элемент экрана через Visual Loupe.',
+  'studioHome.recentSessions.messages': 'сообщ.',
+  'studioHome.recentSessions.resume': 'Продолжить',
+  'studioHome.knowledge.desc':
+    'Единая база: офлайн-вики, личные заметки из чатов, библиотека команд PowerShell/CMD/TShark и профиль изученных тем.',
+  'studioHome.knowledge.wikiChip': 'Статей Вики: {count}',
+  'studioHome.knowledge.notesChip': 'Личных заметок: {count}',
+  'studioHome.knowledge.commandsChip': 'Команд: {count}',
+
+  // Knowledge Hub
+  'knowledgeHub.title': 'Центр знаний',
+  'knowledgeHub.subtitle': 'Вики Ментора, личные заметки, библиотека команд PowerShell/CMD/TShark, история чатов и профиль обучения.',
+  'knowledgeHub.tab.wiki': 'Вики и заметки',
+  'knowledgeHub.tab.commands': 'Библиотека команд',
+  'knowledgeHub.tab.history': 'История чатов',
+  'knowledgeHub.tab.profile': 'Профиль обучения',
 
   // Status bar
   'status.capture.idle': 'Захват: Ожидание',
