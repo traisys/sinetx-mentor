@@ -37,6 +37,7 @@ export interface StudioHomeViewProps {
   resolvedTheme: ResolvedTheme;
   captureEnv: CaptureEnvironmentStatus | null;
   onOpenWindowsExplorer: () => void;
+  onOpenNetworkExplorer: () => void;
   onOpenNetworkLive: (tab?: 'overview' | 'connections' | 'wireless' | 'diagnostics') => void;
   onOpenTrafficLab: (tab?: 'packets' | 'http') => void;
   onOpenLanSecurity: (tab?: 'scanner' | 'topology' | 'security') => void;
@@ -52,6 +53,7 @@ export function StudioHomeView({
   resolvedTheme,
   captureEnv,
   onOpenWindowsExplorer,
+  onOpenNetworkExplorer,
   onOpenNetworkLive,
   onOpenTrafficLab,
   onOpenLanSecurity,
@@ -324,9 +326,18 @@ export function StudioHomeView({
                     <Button
                       size="small"
                       variant="contained"
+                      startIcon={<HubOutlinedIcon fontSize="small" />}
+                      onClick={onOpenNetworkExplorer}
+                      sx={{ textTransform: 'none', fontWeight: 600 }}
+                    >
+                      {t('studioHome.track.network.ctaExplorer')}
+                    </Button>
+                    <Button
+                      size="small"
+                      variant="outlined"
                       startIcon={<LanOutlinedIcon fontSize="small" />}
                       onClick={() => onOpenNetworkLive('overview')}
-                      sx={{ textTransform: 'none', fontWeight: 600 }}
+                      sx={{ textTransform: 'none' }}
                     >
                       {t('studioHome.track.network.ctaLive')}
                     </Button>

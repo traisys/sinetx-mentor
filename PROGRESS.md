@@ -5,10 +5,10 @@
 | Field | Value |
 | --- | --- |
 | Project | `Mentorium` (`Mentorium — Intelligent IT Learning Studio`, previously `SiNETx Mentor`) |
-| Active milestone | `Stage C` — Pilot Vertical Slice `Windows Firewall` (Level 3 6-Block Functional Flow + Level 4 On-Demand Read-Only Live Check + Level 5 AI Mentor Analysis) |
-| Last verified milestone | `Stage C` local build verified (`typecheck` 0 errors, `23/23` targeted Vitest incl. real Windows `runFirewallLiveCheck()` + `ipcContract` + `securityAudit` + `i18n`, `verify:bundles` PASSED, real Electron Stage C smoke check `ok: true`, `0` console errors) |
-| Overall status | `Stage C` complete — ready for owner interactive testing & manual `git commit` |
-| Next concrete action | Owner interactive test (`npm.cmd start`) & manual `git commit`, then plan Stage D (`Network Explorer` + next Windows subsystems such as `Boot & Recovery`, `Networking Stack L3`, or `System Services & svchost`) |
+| Active milestone | `Stage D` — Interactive `Network Explorer` (TCP/IP Stack, 7-Step Packet Journey, Enterprise & LAN) + Bidirectional `Windows Explorer` Bridges |
+| Last verified milestone | `Stage D` local build verified (`typecheck` 0 errors, `26/26` targeted Vitest incl. `networkExplorer.test.ts` + `windowsArchitecture.test.ts` + `ipcContract` + `securityAudit` + `i18n`, `verify:bundles` PASSED, real Electron Stage D round-trip bridge smoke check `ok: true`, `0` console errors) |
+| Overall status | `Stage D` complete — symmetrical two-pillar Mentorium architecture (`Windows Explorer` ↔ `Network Explorer` ↔ `Live Lab` ↔ `AI Mentor`) ready for owner manual `git commit` |
+| Next concrete action | Owner interactive test (`npm.cmd start`) & manual `git commit`, then optional Stage E (deep-dive Windows subsystems: `Boot & Recovery`, `System Services & svchost`, `Networking Stack L3 Live Check`) |
 
 ## Completed Releases
 

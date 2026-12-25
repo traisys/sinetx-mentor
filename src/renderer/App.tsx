@@ -14,6 +14,7 @@ import {
 import { ThemeProvider } from '@mui/material/styles';
 import DashboardOutlinedIcon from '@mui/icons-material/DashboardOutlined';
 import ExploreOutlinedIcon from '@mui/icons-material/ExploreOutlined';
+import HubOutlinedIcon from '@mui/icons-material/HubOutlined';
 import LanOutlinedIcon from '@mui/icons-material/LanOutlined';
 import RadarOutlinedIcon from '@mui/icons-material/RadarOutlined';
 import TravelExploreOutlinedIcon from '@mui/icons-material/TravelExploreOutlined';
@@ -51,6 +52,10 @@ import type { LiveLabJumpTarget } from '../shared/windowsArchitectureTypes';
 
 const WindowsExplorerView = lazy(() =>
   import('../modules/windows-explorer').then((m) => ({ default: m.WindowsExplorerView }))
+);
+
+const NetworkExplorerView = lazy(() =>
+  import('../modules/network-explorer').then((m) => ({ default: m.NetworkExplorerView }))
 );
 
 const KnowledgeHubView = lazy(() =>
@@ -124,6 +129,7 @@ import type {
 type PageId =
   | 'studio-home'
   | 'windows-explorer'
+  | 'network-explorer'
   | 'network-live'
   | 'traffic-lab'
   | 'lan-security'
@@ -197,6 +203,11 @@ function AppContent() {
             id: 'windows-explorer',
             label: t('nav.windowsExplorer'),
             icon: <AccountTreeOutlinedIcon />
+          },
+          {
+            id: 'network-explorer',
+            label: t('nav.networkExplorer'),
+            icon: <HubOutlinedIcon />
           }
         ]
       },
@@ -254,6 +265,11 @@ function AppContent() {
   const [windowsExplorerContext, setWindowsExplorerContext] = useState<AiMentorContext | undefined>(
     undefined
   );
+  const [networkExplorerContext, setNetworkExplorerContext] = useState<AiMentorContext | undefined>(
+    undefined
+  );
+  const [windowsFocusNodeId, setWindowsFocusNodeId] = useState<string | null>(null);
+  const [networkFocusNodeId, setNetworkFocusNodeId] = useState<string | null>(null);
 
   // Global keyboard shortcut Ctrl+Shift+L for Visual Loupe
   useEffect(() => {
@@ -1188,6 +1204,7 @@ function AppContent() {
         statusBar={statusBarContent}
         fullHeight={
           activePage === 'windows-explorer' ||
+          activePage === 'network-explorer' ||
           (activePage === 'traffic-lab' && trafficLabTab === 'packets') ||
           activePage === 'documentation' ||
           activePage === 'knowledge-hub' ||
@@ -1216,6 +1233,7 @@ function AppContent() {
                 resolvedTheme={resolvedTheme}
                 captureEnv={captureEnv}
                 onOpenWindowsExplorer={() => setActivePage('windows-explorer')}
+                onOpenNetworkExplorer={() => setActivePage('network-explorer')}
                 onOpenNetworkLive={(tab = 'overview') => {
                   setNetworkLiveTab(tab);
                   setActivePage('network-live');
@@ -1243,6 +1261,12 @@ function AppContent() {
             ) : activePage === 'windows-explorer' ? (
               <WindowsExplorerView
                 resolvedTheme={resolvedTheme}
+                initialFocusNodeId={windowsFocusNodeId}
+                onConsumeFocusNode={() => setWindowsFocusNodeId(null)}
+                onJumpToNetworkNode={(netId) => {
+                  setNetworkFocusNodeId(netId);
+                  setActivePage('network-explorer');
+                }}
                 onOpenLiveLab={handleOpenLiveLabTarget}
                 onOpenInConsole={(payload) => {
                   setConsolePrefill(payload);
@@ -1252,6 +1276,25 @@ function AppContent() {
                   setPendingMentorPrompt({ id: `winexp-${Date.now()}`, text })
                 }
                 onContextChange={setWindowsExplorerContext}
+              />
+            ) : activePage === 'network-explorer' ? (
+              <NetworkExplorerView
+                resolvedTheme={resolvedTheme}
+                initialFocusNodeId={networkFocusNodeId}
+                onConsumeFocusNode={() => setNetworkFocusNodeId(null)}
+                onJumpToWindowsNode={(winId) => {
+                  setWindowsFocusNodeId(winId);
+                  setActivePage('windows-explorer');
+                }}
+                onOpenLiveLab={handleOpenLiveLabTarget}
+                onOpenInConsole={(payload) => {
+                  setConsolePrefill(payload);
+                  setActivePage('powershell-console');
+                }}
+                onAskMentor={(text) =>
+                  setPendingMentorPrompt({ id: `netexp-${Date.now()}`, text })
+                }
+                onContextChange={setNetworkExplorerContext}
               />
             ) : activePage === 'network-live' ? (
               <Box>
@@ -1455,7 +1498,13 @@ function AppContent() {
       <AiMentorWidget
         aiSettings={aiSettings}
         activePage={effectiveAiContextPage}
-        mentorContext={activePage === 'windows-explorer' ? windowsExplorerContext : undefined}
+        mentorContext={
+          activePage === 'windows-explorer'
+            ? windowsExplorerContext
+            : activePage === 'network-explorer'
+              ? networkExplorerContext
+              : undefined
+        }
         resolvedTheme={resolvedTheme}
         sidebarCollapsed={sidebarCollapsed}
         loupeActive={loupeActive}

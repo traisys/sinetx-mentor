@@ -8,6 +8,7 @@ export const RU_TRANSLATIONS: TranslationDictionary = {
   'nav.group.liveLab': 'ЛАБОРАТОРИЯ',
   'nav.studioHome': 'Главная студия',
   'nav.windowsExplorer': 'Архитектура Windows',
+  'nav.networkExplorer': 'Карта сетей',
   'nav.networkLive': 'Сеть Live',
   'nav.trafficLab': 'Трафик и протоколы',
   'nav.lanSecurity': 'LAN и безопасность',
@@ -54,6 +55,7 @@ export const RU_TRANSLATIONS: TranslationDictionary = {
   'studioHome.track.network.liveBadge': 'Лаборатория готова',
   'studioHome.track.network.desc':
     'Наблюдайте в реальном времени за сетевыми интерфейсами, TCP/UDP-сокетами, перехватом пакетов, HTTP/TLS-трафиком, топологией LAN и DNS/DHCP.',
+  'studioHome.track.network.ctaExplorer': 'Открыть карту сетей',
   'studioHome.track.network.ctaLive': 'Открыть Сеть Live',
   'studioHome.track.network.ctaMentor': 'Путь пакета в Windows',
   'studioHome.section.liveLab': 'ПРАКТИЧЕСКАЯ ЛАБОРАТОРИЯ (LIVE LAB)',
@@ -130,10 +132,32 @@ export const RU_TRANSLATIONS: TranslationDictionary = {
   'winExplorer.section.locations': 'Физическое расположение и реестр',
   'winExplorer.section.interactions': 'Связанные блоки архитектуры',
   'winExplorer.section.practice': 'Безопасное наблюдение (Read-Only)',
+  'winExplorer.section.networkExplorerBridge': 'Открыть в Карте сетей (Network Explorer)',
   'winExplorer.section.networkLinks': 'Связь с сетями и Live Lab',
   'winExplorer.section.troubleshooting': 'Диагностика и типовые сбои',
   'winExplorer.section.enterprise': 'Корпоративное применение и Support',
   'winExplorer.openInConsole': 'Открыть в консоли',
+
+  // Network Explorer
+  'netExplorer.title': 'Исследователь сетевых технологий',
+  'netExplorer.subtitle':
+    'Интерактивные карты стека TCP/IP, пути пакета и корпоративной сети — со сквозными переходами в архитектуру Windows и Live Lab.',
+  'netExplorer.viewSwitcherAria': 'Режим просмотра Карты сетей',
+  'netExplorer.view.stack': 'Стек TCP/IP',
+  'netExplorer.view.journey': 'Путь пакета',
+  'netExplorer.view.enterprise': 'Корпоративная сеть',
+  'netExplorer.journey.hint':
+    'Проследите реальный HTTPS-запрос от начала до конца: Браузер → DNS → Winsock/TCP → Windows Firewall/WFP → Маршрут/ARP → NDIS/NIC → Роутер NAT.',
+  'netExplorer.enterprise.hint':
+    'Как ключевые корпоративные сервисы и инфраструктура BavaNET объединяют сетевые протоколы и внутренние механизмы Windows (AD, DNS/DHCP, SMB, VPN, Firewall).',
+  'netExplorer.ai.explain': 'Объяснить просто',
+  'netExplorer.ai.inWindows': 'Как устроено в Windows',
+  'netExplorer.inspector.tabOverview': 'Протокол и связь с Windows',
+  'netExplorer.section.details': 'Ключевые механизмы и порты',
+  'netExplorer.section.confusions': 'С чем часто путают',
+  'netExplorer.section.windowsBridge': 'Открыть в Архитектуре Windows',
+  'netExplorer.section.relatedProtocols': 'Связанные протоколы и шаги',
+  'netExplorer.section.liveLab': 'Проверить в живой лаборатории',
 
   // Status bar
   'status.capture.idle': 'Захват: Ожидание',

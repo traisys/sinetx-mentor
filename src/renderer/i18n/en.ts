@@ -6,6 +6,7 @@ export const EN_TRANSLATIONS = {
   'nav.group.liveLab': 'LIVE LAB',
   'nav.studioHome': 'Studio Home',
   'nav.windowsExplorer': 'Windows Explorer',
+  'nav.networkExplorer': 'Network Explorer',
   'nav.networkLive': 'Network Live',
   'nav.trafficLab': 'Traffic & Protocols',
   'nav.lanSecurity': 'LAN & Security',
@@ -52,6 +53,7 @@ export const EN_TRANSLATIONS = {
   'studioHome.track.network.liveBadge': 'Live Lab Ready',
   'studioHome.track.network.desc':
     'Inspect real-time interfaces, TCP/UDP sockets, captured packets, HTTP/TLS flows, LAN topology, and DNS/DHCP behavior directly on your machine.',
+  'studioHome.track.network.ctaExplorer': 'Open Network Explorer',
   'studioHome.track.network.ctaLive': 'Open Network Live',
   'studioHome.track.network.ctaMentor': 'Packet Flow Guide',
   'studioHome.section.liveLab': 'LIVE LAB WORKSPACES',
@@ -128,10 +130,32 @@ export const EN_TRANSLATIONS = {
   'winExplorer.section.locations': 'Physical Locations & Registry',
   'winExplorer.section.interactions': 'Related Architecture Blocks',
   'winExplorer.section.practice': 'Safe Read-Only Observation',
+  'winExplorer.section.networkExplorerBridge': 'Open in Network Explorer',
   'winExplorer.section.networkLinks': 'Related Networking & Live Lab',
   'winExplorer.section.troubleshooting': 'Diagnostics & Common Failures',
   'winExplorer.section.enterprise': 'Enterprise & Application Support',
   'winExplorer.openInConsole': 'Open in Console',
+
+  // Network Explorer
+  'netExplorer.title': 'Network Explorer',
+  'netExplorer.subtitle':
+    'Interactive maps of the TCP/IP stack, end-to-end packet journey, and enterprise networking — bridged directly to Windows Internals and Live Lab.',
+  'netExplorer.viewSwitcherAria': 'Network Explorer view mode',
+  'netExplorer.view.stack': 'TCP/IP Stack',
+  'netExplorer.view.journey': 'Packet Journey',
+  'netExplorer.view.enterprise': 'Enterprise & LAN',
+  'netExplorer.journey.hint':
+    'Follow a real HTTPS request end-to-end: from Browser (User Mode) through DNS, Winsock, Windows Firewall/WFP, Routing/ARP, NDIS/NIC, and Router NAT.',
+  'netExplorer.enterprise.hint':
+    'How core corporate and BavaNET infrastructure services unite networking protocols with Windows internals (Active Directory, DNS/DHCP, SMB, VPN, Firewall).',
+  'netExplorer.ai.explain': 'Explain simply',
+  'netExplorer.ai.inWindows': 'How Windows runs it',
+  'netExplorer.inspector.tabOverview': 'Protocol & Windows Bridge',
+  'netExplorer.section.details': 'Key Mechanics & Ports',
+  'netExplorer.section.confusions': 'Commonly Confused With',
+  'netExplorer.section.windowsBridge': 'Open in Windows Architecture Explorer',
+  'netExplorer.section.relatedProtocols': 'Related Protocols & Steps',
+  'netExplorer.section.liveLab': 'Inspect Live in Mentorium Lab',
 
   // Status bar
   'status.capture.idle': 'Capture: Idle',

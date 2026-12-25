@@ -43,6 +43,9 @@ import { WindowsArchInspector } from './WindowsArchInspector';
 
 export interface WindowsExplorerViewProps {
   resolvedTheme: ResolvedTheme;
+  initialFocusNodeId?: string | null;
+  onConsumeFocusNode?: () => void;
+  onJumpToNetworkNode?: (networkNodeId: string) => void;
   onOpenLiveLab: (target: LiveLabJumpTarget) => void;
   onOpenInConsole: (payload: ConsolePrefillPayload) => void;
   onAskMentor: (prompt: string) => void;
@@ -51,6 +54,9 @@ export interface WindowsExplorerViewProps {
 
 export function WindowsExplorerView({
   resolvedTheme,
+  initialFocusNodeId,
+  onConsumeFocusNode,
+  onJumpToNetworkNode,
   onOpenLiveLab,
   onOpenInConsole,
   onAskMentor,
@@ -160,6 +166,18 @@ export function WindowsExplorerView({
     setDrillPath(buildPathForParent(target.parentId));
     setSelectedNodeId(target.id);
   };
+
+  // Handle cross-module deep link from Network Explorer -> Windows Explorer
+  useEffect(() => {
+    if (!initialFocusNodeId) return;
+    const target = findArchNodeById(initialFocusNodeId);
+    if (target) {
+      setViewMode(target.view);
+      setDrillPath(buildPathForParent(target.parentId));
+      setSelectedNodeId(target.id);
+    }
+    onConsumeFocusNode?.();
+  }, [initialFocusNodeId, onConsumeFocusNode]);
 
   const handleAnalyzeFirewallLiveCheck = (snap: FirewallLiveCheckSnapshot) => {
     setLiveFirewallSnapshot(snap);
@@ -602,6 +620,7 @@ export function WindowsExplorerView({
             resolvedTheme={resolvedTheme}
             onSelectNode={handleSelectAnyNode}
             onDrillDown={handleDrillDown}
+            onJumpToNetworkNode={onJumpToNetworkNode}
             onOpenLiveLab={onOpenLiveLab}
             onOpenInConsole={onOpenInConsole}
             onAskMentor={onAskMentor}

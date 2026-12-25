@@ -27,6 +27,7 @@ import { useI18n } from '../../renderer/i18n';
 import type { ConsolePrefillPayload } from '../../shared/consoleTypes';
 import { THEME_COLORS } from '../../shared/themeColors';
 import type { ResolvedTheme } from '../../shared/types';
+import { findNetworkNodesBridgingWindowsId } from '../../shared/networkExplorerData';
 import { findArchNodeById } from '../../shared/windowsArchitectureData';
 import type {
   LiveLabJumpTarget,
@@ -40,6 +41,7 @@ export interface WindowsArchInspectorProps {
   resolvedTheme: ResolvedTheme;
   onSelectNode: (nodeId: string) => void;
   onDrillDown?: (nodeId: string) => void;
+  onJumpToNetworkNode?: (networkNodeId: string) => void;
   onOpenLiveLab: (target: LiveLabJumpTarget) => void;
   onOpenInConsole: (payload: ConsolePrefillPayload) => void;
   onAskMentor: (prompt: string) => void;
@@ -50,6 +52,7 @@ export function WindowsArchInspector({
   resolvedTheme,
   onSelectNode,
   onDrillDown,
+  onJumpToNetworkNode,
   onOpenLiveLab,
   onOpenInConsole,
   onAskMentor
@@ -57,6 +60,7 @@ export function WindowsArchInspector({
   const { language, t } = useI18n();
   const tokens = THEME_COLORS[resolvedTheme];
   const [tab, setTab] = useState<'overview' | 'practice'>('overview');
+  const bridgedNetworkNodes = findNetworkNodesBridgingWindowsId(node.id);
 
   const loc = (text: { en: string; ru: string }) => (language === 'ru' ? text.ru : text.en);
   const title = loc(node.title);
@@ -380,6 +384,39 @@ export function WindowsArchInspector({
                 ))}
               </Stack>
             </Box>
+
+            {/* Cross-links to Network Explorer (Section 10 Reverse Bridge) */}
+            {bridgedNetworkNodes.length > 0 && onJumpToNetworkNode && (
+              <Box>
+                <Stack direction="row" spacing={0.75} alignItems="center" sx={{ mb: 0.6 }}>
+                  <HubOutlinedIcon sx={{ fontSize: 16, color: 'primary.main' }} />
+                  <Typography variant="caption" sx={{ fontWeight: 700, textTransform: 'uppercase' }}>
+                    {t('winExplorer.section.networkExplorerBridge')}
+                  </Typography>
+                </Stack>
+                <Stack spacing={0.65}>
+                  {bridgedNetworkNodes.slice(0, 4).map((netNode) => (
+                    <Button
+                      key={netNode.id}
+                      size="small"
+                      variant="outlined"
+                      color="primary"
+                      endIcon={<OpenInNewOutlinedIcon sx={{ fontSize: 14 }} />}
+                      onClick={() => onJumpToNetworkNode(netNode.id)}
+                      sx={{
+                        justifyContent: 'space-between',
+                        textTransform: 'none',
+                        fontWeight: 600
+                      }}
+                    >
+                      <span>
+                        {loc(netNode.title)} ({netNode.badge})
+                      </span>
+                    </Button>
+                  ))}
+                </Stack>
+              </Box>
+            )}
 
             {/* Cross-links to Live Lab / Networking */}
             {node.networkLinks && node.networkLinks.length > 0 && (

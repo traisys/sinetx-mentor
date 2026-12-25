@@ -70,6 +70,7 @@ const PAGE_LABELS: Record<string, { en: string; ru: string }> = {
   topology: { en: 'Network Topology Map', ru: 'Топология сети' },
   'studio-home': { en: 'Studio Home', ru: 'Главная студия Mentorium' },
   'windows-explorer': { en: 'Windows Architecture Explorer', ru: 'Исследователь архитектуры Windows' },
+  'network-explorer': { en: 'Network Explorer', ru: 'Исследователь сетевых технологий' },
   'network-live:overview': { en: 'Network Live — Overview', ru: 'Сеть Live — Обзор' },
   'network-live:connections': { en: 'Network Live — Connections', ru: 'Сеть Live — Соединения' },
   'network-live:wireless': { en: 'Network Live — Wireless', ru: 'Сеть Live — Wi-Fi' },
