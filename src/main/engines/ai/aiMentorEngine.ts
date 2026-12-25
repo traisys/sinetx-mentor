@@ -374,7 +374,8 @@ export class AiMentorEngine {
       language,
       request.activePage,
       settings.customInstructions,
-      knownTopics
+      knownTopics,
+      request.mentorContext
     );
 
     const contents = recentMessages.map((msg) => {

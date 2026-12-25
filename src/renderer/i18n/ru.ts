@@ -7,6 +7,7 @@ export const RU_TRANSLATIONS: TranslationDictionary = {
   'nav.group.explore': 'ИССЛЕДОВАНИЕ',
   'nav.group.liveLab': 'ЛАБОРАТОРИЯ',
   'nav.studioHome': 'Главная студия',
+  'nav.windowsExplorer': 'Архитектура Windows',
   'nav.networkLive': 'Сеть Live',
   'nav.trafficLab': 'Трафик и протоколы',
   'nav.lanSecurity': 'LAN и безопасность',
@@ -44,9 +45,10 @@ export const RU_TRANSLATIONS: TranslationDictionary = {
   'studioHome.action.askMentor': 'Спросить AI-ментора',
   'studioHome.section.tracks': 'НАПРАВЛЕНИЯ ИССЛЕДОВАНИЯ',
   'studioHome.track.windows.title': 'Архитектура и устройство Windows',
-  'studioHome.track.windows.stageBadge': 'Карта в Этапе B',
+  'studioHome.track.windows.stageBadge': 'Интерактивные карты',
   'studioHome.track.windows.desc':
     'Изучайте Windows как единую систему: User Mode, Kernel Mode, накопители и файловую структуру, системные службы и Windows Firewall (MpsSvc → BFE → WFP).',
+  'studioHome.track.windows.ctaExplorer': 'Открыть карту Windows',
   'studioHome.track.windows.ctaMentor': 'Начать с AI-ментором',
   'studioHome.track.network.title': 'Сетевой стек и протоколы',
   'studioHome.track.network.liveBadge': 'Лаборатория готова',
@@ -78,6 +80,42 @@ export const RU_TRANSLATIONS: TranslationDictionary = {
   'knowledgeHub.tab.commands': 'Библиотека команд',
   'knowledgeHub.tab.history': 'История чатов',
   'knowledgeHub.tab.profile': 'Профиль обучения',
+
+  // Windows Architecture Explorer
+  'winExplorer.title': 'Исследователь архитектуры Windows',
+  'winExplorer.subtitle':
+    'Интерактивные послойные карты Windows NT, иерархия физических накопителей и структура системного тома.',
+  'winExplorer.viewSwitcherAria': 'Режим просмотра архитектуры Windows',
+  'winExplorer.view.architecture': 'Архитектура NT',
+  'winExplorer.view.physical': 'Физика и диски',
+  'winExplorer.view.filesystem': 'Файловая система',
+  'winExplorer.breadcrumb.overview': 'Обзор Windows',
+  'winExplorer.backToOverview': 'Назад к обзору',
+  'winExplorer.drillDown': 'Уровень 2',
+  'winExplorer.relatedBadge': 'Связь',
+  'winExplorer.simplifiedModelNote':
+    'Упрощённая послойная модель для инженерной навигации. Нажмите на любой блок для разбора компонентов и команд; нажмите L2 на Executive, Безопасности или Сети для погружения.',
+  'winExplorer.physical.chainHint':
+    'Ключевое отличие: Физический диск ≠ Раздел ≠ Логический том ≠ Буква диска. Нажимайте на шаги цепочки ниже, чтобы увидеть путь от железа к C:\\.',
+  'winExplorer.physical.storageChainTitle': 'ЦЕПОЧКА ОРГАНИЗАЦИИ НАКОПИТЕЛЕЙ',
+  'winExplorer.filesystem.hint':
+    'Функциональная подсистема Windows редко соответствует одной папке — её части распределены между System32, драйверами, кустами реестра в System32\\config и пользовательскими данными.',
+  'winExplorer.ai.explainRole': 'Объяснить роль',
+  'winExplorer.ai.networkLink': 'Связь с сетями',
+  'winExplorer.ai.troubleshoot': 'Диагностика сбоев',
+  'winExplorer.inspector.tabOverview': 'Архитектура и файлы',
+  'winExplorer.inspector.tabPractice': 'Практика и диагностика',
+  'winExplorer.section.purpose': 'Назначение',
+  'winExplorer.section.position': 'Архитектурное положение',
+  'winExplorer.section.mappedSubsystems': 'Подсистемы, использующие эту область',
+  'winExplorer.section.components': 'Внутренние компоненты',
+  'winExplorer.section.locations': 'Физическое расположение и реестр',
+  'winExplorer.section.interactions': 'Связанные блоки архитектуры',
+  'winExplorer.section.practice': 'Безопасное наблюдение (Read-Only)',
+  'winExplorer.section.networkLinks': 'Связь с сетями и Live Lab',
+  'winExplorer.section.troubleshooting': 'Диагностика и типовые сбои',
+  'winExplorer.section.enterprise': 'Корпоративное применение и Support',
+  'winExplorer.openInConsole': 'Открыть в консоли',
 
   // Status bar
   'status.capture.idle': 'Захват: Ожидание',

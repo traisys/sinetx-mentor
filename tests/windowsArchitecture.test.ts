@@ -1,0 +1,93 @@
+import { describe, expect, it } from 'vitest';
+import {
+  ARCHITECTURE_LAYERS,
+  WINDOWS_ARCH_NODES,
+  findArchNodeById,
+  getNodesForView
+} from '../src/shared/windowsArchitectureData';
+import { buildMentorSystemPrompt, formatMentorContextBlock } from '../src/shared/aiUtils';
+
+describe('Windows Architecture Explorer data & AI Mentor context (Stage B)', () => {
+  it('has unique IDs, valid bilingual text, valid cross-references, and zero wmic commands', () => {
+    const ids = new Set<string>();
+    for (const node of WINDOWS_ARCH_NODES) {
+      expect(ids.has(node.id)).toBe(false);
+      ids.add(node.id);
+      expect(node.title.en.trim().length).toBeGreaterThan(2);
+      expect(node.title.ru.trim().length).toBeGreaterThan(2);
+      expect(node.purpose.en.trim().length).toBeGreaterThan(10);
+      expect(node.purpose.ru.trim().length).toBeGreaterThan(10);
+      expect(node.components.length).toBeGreaterThan(0);
+      expect(node.practiceCommands.length).toBeGreaterThan(0);
+      for (const cmd of node.practiceCommands) {
+        expect(cmd.command.toLowerCase()).not.toContain('wmic');
+      }
+    }
+
+    for (const node of WINDOWS_ARCH_NODES) {
+      if (node.parentId) {
+        expect(findArchNodeById(node.parentId)).toBeDefined();
+      }
+      for (const relId of node.relatedNodeIds) {
+        expect(findArchNodeById(relId)).toBeDefined();
+      }
+    }
+  });
+
+  it('covers Level 1 NT Architecture, Level 2 drill-downs, 5-step Physical Storage chain, and File System view', () => {
+    expect(ARCHITECTURE_LAYERS.map((l) => l.id)).toEqual([
+      'user-mode',
+      'syscall-boundary',
+      'kernel-mode',
+      'hardware'
+    ]);
+
+    const level1 = getNodesForView('architecture');
+    expect(level1.length).toBeGreaterThanOrEqual(8);
+
+    const securityL2 = getNodesForView('architecture', 'security-srm');
+    expect(securityL2.some((n) => n.id === 'sec-firewall')).toBe(true);
+
+    const networkL2 = getNodesForView('architecture', 'networking-stack');
+    expect(networkL2.some((n) => n.id === 'net-tcpip')).toBe(true);
+
+    const execL2 = getNodesForView('architecture', 'nt-executive');
+    expect(execL2.length).toBe(4);
+
+    const physical = getNodesForView('physical');
+    const storageChain = physical.filter((n) => n.layer === 'storage-chain');
+    expect(storageChain.map((n) => n.id)).toEqual([
+      'phys-disk',
+      'phys-gpt-mbr',
+      'phys-partitions',
+      'phys-volume',
+      'phys-drive-letter'
+    ]);
+
+    const filesystem = getNodesForView('filesystem');
+    expect(filesystem.length).toBeGreaterThanOrEqual(8);
+    expect(filesystem.every((n) => (n.mappedSubsystems?.length ?? 0) > 0)).toBe(true);
+  });
+
+  it('injects structured exploration context and anti-fabrication rule into AI Mentor system prompt', () => {
+    const ctx = {
+      domain: 'windows' as const,
+      view: 'architecture',
+      level: 2,
+      subsystemId: 'security-srm',
+      subsystemTitle: 'Безопасность и Windows Firewall',
+      componentId: 'sec-firewall',
+      componentTitle: 'Windows Firewall (MpsSvc → BFE → WFP)',
+      relatedTechnologies: ['Firewall / Security', 'TCP Connections']
+    };
+
+    const blockRu = formatMentorContextBlock(ctx, 'ru');
+    expect(blockRu).toContain('Windows Firewall (MpsSvc → BFE → WFP)');
+    expect(blockRu).toContain('Level 2');
+    expect(blockRu).toContain('Никогда не выдумывай системные данные');
+
+    const promptEn = buildMentorSystemPrompt('en', 'windows-explorer', '', [], ctx);
+    expect(promptEn).toContain('Windows Architecture Explorer');
+    expect(promptEn).toContain('Never fabricate host configuration');
+  });
+});

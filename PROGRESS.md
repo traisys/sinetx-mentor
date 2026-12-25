@@ -5,10 +5,10 @@
 | Field | Value |
 | --- | --- |
 | Project | `Mentorium` (`Mentorium — Intelligent IT Learning Studio`, previously `SiNETx Mentor`) |
-| Active milestone | `Stage A` — Studio Home, Grouped Sidebar (`Explore` / `Live Lab`), 3 Live Lab Hubs & Unified `Knowledge Hub` |
-| Last verified milestone | `Stage A` local build verified (`typecheck` 0 errors, `142/143` Vitest — `pcapIntegration` 0 packets on idle adapter, `verify:bundles` `102` channels, `renderer-check.cjs` `0` console errors & all UI checks `true`) |
-| Overall status | `Stage A` complete — ready for owner manual commit and transition to `Stage B` (`Windows Architecture Explorer`) |
-| Next concrete action | Owner interactive UI review & manual `git commit`, then begin `Stage B` (`Windows Architecture Explorer` Level 1+2 + contextual `AI Mentor`) |
+| Active milestone | `Stage B` — `Windows Architecture Explorer` (Level 1 + 2: NT Architecture, Physical & Storage, File System) & Contextual `AI Mentor` |
+| Last verified milestone | `Stage B` local build verified (`typecheck` 0 errors, `21/21` targeted Vitest incl. `windowsArchitecture.test.ts` + `securityAudit` + `i18n` + `ipcContract`, `verify:bundles` `102` channels, real Electron Stage B smoke check `ok: true`, `0` console errors) |
+| Overall status | `Stage B` complete — ready for owner manual commit and transition to `Stage C` (`Windows Firewall` Level 3–5 vertical slice + Live Read-Only Check) |
+| Next concrete action | Owner interactive UI review & manual `git commit`, then begin `Stage C` (`Windows Firewall` deep-dive: `MpsSvc → BFE → WFP → TCP/IP → NIC` + on-demand Live Check) |
 
 ## Completed Releases
 

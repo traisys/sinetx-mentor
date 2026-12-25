@@ -36,6 +36,7 @@ import type { KnowledgeHubTab } from '../knowledge-hub';
 export interface StudioHomeViewProps {
   resolvedTheme: ResolvedTheme;
   captureEnv: CaptureEnvironmentStatus | null;
+  onOpenWindowsExplorer: () => void;
   onOpenNetworkLive: (tab?: 'overview' | 'connections' | 'wireless' | 'diagnostics') => void;
   onOpenTrafficLab: (tab?: 'packets' | 'http') => void;
   onOpenLanSecurity: (tab?: 'scanner' | 'topology' | 'security') => void;
@@ -50,6 +51,7 @@ export interface StudioHomeViewProps {
 export function StudioHomeView({
   resolvedTheme,
   captureEnv,
+  onOpenWindowsExplorer,
   onOpenNetworkLive,
   onOpenTrafficLab,
   onOpenLanSecurity,
@@ -249,9 +251,18 @@ export function StudioHomeView({
                       size="small"
                       variant="contained"
                       color="secondary"
+                      startIcon={<AccountTreeOutlinedIcon fontSize="small" />}
+                      onClick={onOpenWindowsExplorer}
+                      sx={{ textTransform: 'none', fontWeight: 600 }}
+                    >
+                      {t('studioHome.track.windows.ctaExplorer')}
+                    </Button>
+                    <Button
+                      size="small"
+                      variant="outlined"
                       startIcon={<AutoAwesomeOutlinedIcon fontSize="small" />}
                       onClick={() => onAskMentorPrompt(windowsIntroPrompt)}
-                      sx={{ textTransform: 'none', fontWeight: 600 }}
+                      sx={{ textTransform: 'none' }}
                     >
                       {t('studioHome.track.windows.ctaMentor')}
                     </Button>

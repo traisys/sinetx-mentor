@@ -1,0 +1,1777 @@
+import type {
+  ArchitectureLayerMeta,
+  WindowsArchNode,
+  WindowsExplorerViewMode
+} from './windowsArchitectureTypes';
+
+export const ARCHITECTURE_LAYERS: ArchitectureLayerMeta[] = [
+  {
+    id: 'user-mode',
+    title: { en: 'User Mode (Ring 3)', ru: 'Пользовательский режим (User Mode / Ring 3)' },
+    subtitle: {
+      en: 'Isolated virtual address spaces — applications, Shell, Win32 APIs, system processes, and services',
+      ru: 'Изолированные адресные пространства — приложения, оболочка, Win32 API, системные процессы и службы'
+    },
+    accent: 'primary'
+  },
+  {
+    id: 'syscall-boundary',
+    title: { en: 'System Call Boundary', ru: 'Граница системных вызовов (System Call Boundary)' },
+    subtitle: {
+      en: 'Controlled CPU privilege transition (Ring 3 ↔ Ring 0) via ntdll.dll and syscall/SYSENTER',
+      ru: 'Контролируемый переход привилегий CPU (Ring 3 ↔ Ring 0) через ntdll.dll и инструкцию syscall'
+    },
+    accent: 'secondary'
+  },
+  {
+    id: 'kernel-mode',
+    title: { en: 'Kernel Mode (Ring 0)', ru: 'Режим ядра (Kernel Mode / Ring 0)' },
+    subtitle: {
+      en: 'Shared privileged memory — NT Executive, Kernel, Security, Networking Stack, Drivers & HAL',
+      ru: 'Общая привилегированная память — NT Executive, ядро, безопасность, сетевой стек, драйверы и HAL'
+    },
+    accent: 'info'
+  },
+  {
+    id: 'hardware',
+    title: { en: 'Hardware Platform', ru: 'Аппаратная платформа (Hardware)' },
+    subtitle: {
+      en: 'Physical compute, memory, storage controllers, network adapters, and firmware',
+      ru: 'Физический процессор, память, контроллеры накопителей, сетевые адаптеры и прошивка'
+    },
+    accent: 'warning'
+  }
+];
+
+export const WINDOWS_ARCH_NODES: WindowsArchNode[] = [
+  // =========================================================================
+  // ARCHITECTURE VIEW — LEVEL 1 (WINDOWS NT OVERVIEW)
+  // =========================================================================
+  {
+    id: 'user-apps',
+    view: 'architecture',
+    layer: 'user-mode',
+    badge: 'Ring 3',
+    title: { en: 'User Applications & Shell', ru: 'Приложения и оболочка (Shell)' },
+    shortSubtitle: {
+      en: 'Browsers, business apps, explorer.exe, desktop session',
+      ru: 'Браузеры, рабочие программы, explorer.exe, сессия пользователя'
+    },
+    purpose: {
+      en: 'Provides the interactive desktop environment and runs user-space software without direct hardware access.',
+      ru: 'Обеспечивает графическую рабочую среду и выполнение пользовательских программ без прямого доступа к оборудованию.'
+    },
+    architecturalPosition: {
+      en: 'Top of User Mode (Ring 3). Every file, socket, or device request must pass through Windows APIs down to the kernel.',
+      ru: 'Верхний уровень User Mode (Ring 3). Любой запрос к файлу, сети или устройству проходит через системные API вниз к ядру.'
+    },
+    components: ['explorer.exe', 'dwm.exe', 'Application executables (.exe)', 'Session 1+ user processes'],
+    fileLocations: ['C:\\Windows\\explorer.exe', 'C:\\Program Files', 'C:\\Users\\<User>\\AppData'],
+    relatedNodeIds: ['win-api', 'system-processes', 'fs-users'],
+    networkLinks: [
+      {
+        technology: 'HTTP / Sockets',
+        label: { en: 'Inspect live process connections', ru: 'Посмотреть соединения процессов' },
+        target: 'network-live:connections'
+      }
+    ],
+    practiceCommands: [
+      {
+        id: 'apps-top-procs',
+        title: { en: 'Top processes by memory', ru: 'Топ процессов по памяти' },
+        command: 'Get-Process | Sort-Object WorkingSet64 -Descending | Select-Object -First 12 Name, Id, @{N="MB";E={[math]::Round($_.WorkingSet64/1MB,1)}}',
+        shell: 'powershell',
+        explanation: {
+          en: 'Lists the heaviest running user and system processes by Working Set RAM usage.',
+          ru: 'Показывает наиболее ресурсоёмкие процессы по объёму физической памяти (Working Set).'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'App crashes stay isolated to their process; desktop freezes usually involve explorer.exe, DWM, or blocked I/O.',
+      ru: 'Сбой обычного приложения изолирован в его процессе; зависания рабочего стола обычно связаны с explorer.exe, DWM или блокировкой ввода-вывода.'
+    },
+    enterpriseContext: {
+      en: 'Application Support engineers trace hung user apps back to network sockets, permissions, DLL mismatches, or backend latency.',
+      ru: 'В Application Support диагностика проблемных приложений часто сводится к проверке сокетов, прав доступа, версий DLL и задержек бэкенда.'
+    }
+  },
+  {
+    id: 'win-api',
+    view: 'architecture',
+    layer: 'user-mode',
+    badge: 'Win32 / DLL',
+    title: { en: 'Windows API & System Libraries', ru: 'Windows API и системные библиотеки' },
+    shortSubtitle: {
+      en: 'kernel32.dll, user32.dll, ws2_32.dll, ntdll.dll',
+      ru: 'kernel32.dll, user32.dll, ws2_32.dll, ntdll.dll'
+    },
+    purpose: {
+      en: 'Exposes documented programming interfaces (Win32, Winsock, CryptoAPI) so apps do not depend on internal kernel structures.',
+      ru: 'Предоставляет документированные интерфейсы (Win32, Winsock, CryptoAPI), изолируя приложения от внутренних структур ядра.'
+    },
+    architecturalPosition: {
+      en: 'User-mode DLL layer loaded into every process; translates high-level API calls into Native API stubs in ntdll.dll.',
+      ru: 'Слой библиотек User Mode, загружаемых в каждый процесс; преобразует вызовы Win32 в нативные вызовы ntdll.dll.'
+    },
+    components: ['kernel32.dll', 'kernelbase.dll', 'user32.dll', 'advapi32.dll', 'ws2_32.dll', 'ntdll.dll'],
+    fileLocations: ['C:\\Windows\\System32\\*.dll', 'C:\\Windows\\SysWOW64\\*.dll'],
+    relatedNodeIds: ['user-apps', 'syscall-boundary', 'net-winsock', 'fs-system32'],
+    networkLinks: [
+      {
+        technology: 'Winsock / HTTP',
+        label: { en: 'Open HTTP & API Lab', ru: 'Открыть лабораторию HTTP и API' },
+        target: 'traffic-lab:http'
+      }
+    ],
+    practiceCommands: [
+      {
+        id: 'api-loaded-dlls',
+        title: { en: 'Inspect loaded DLLs of PowerShell', ru: 'Загруженные DLL текущего процесса' },
+        command: '(Get-Process -Id $PID).Modules | Select-Object -First 15 ModuleName, FileName',
+        shell: 'powershell',
+        explanation: {
+          en: 'Shows core user-mode DLLs (like ntdll.dll and kernel32.dll) mapped into the process.',
+          ru: 'Показывает базовые системные библиотеки (ntdll.dll, kernel32.dll и др.), загруженные в процесс.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'Missing VC++ runtimes, 32-bit vs 64-bit DLL mismatches (System32 vs SysWOW64), or corrupted WinSxS assemblies cause startup errors.',
+      ru: 'Ошибки запуска часто вызваны отсутствием библиотек, путаницей 32/64-бит (System32 vs SysWOW64) или повреждением компонентов WinSxS.'
+    },
+    enterpriseContext: {
+      en: 'Critical for diagnosing legacy LOB apps, .NET/Win32 integrations, and TLS/Winsock client failures.',
+      ru: 'Критично для разбора сбоев корпоративных приложений, проблем с TLS/Winsock и совместимости 32-битного ПО.'
+    }
+  },
+  {
+    id: 'system-processes',
+    view: 'architecture',
+    layer: 'user-mode',
+    badge: 'Session 0',
+    title: { en: 'Core System Processes', ru: 'Базовые системные процессы' },
+    shortSubtitle: {
+      en: 'smss.exe, csrss.exe, wininit.exe, lsass.exe',
+      ru: 'smss.exe, csrss.exe, wininit.exe, lsass.exe'
+    },
+    purpose: {
+      en: 'Bootstraps user-mode sessions, manages Windows subsystems, enforces local security policy, and starts the Service Control Manager.',
+      ru: 'Инициализирует пользовательские сессии, управляет подсистемами Windows, обеспечивает аутентификацию и запускает диспетчер служб.'
+    },
+    architecturalPosition: {
+      en: 'Privileged User-Mode processes running in Session 0; tightly coupled with the kernel and security subsystem.',
+      ru: 'Привилегированные процессы User Mode в Session 0, тесно взаимодействующие с ядром и подсистемой безопасности.'
+    },
+    components: ['smss.exe (Session Manager)', 'csrss.exe', 'wininit.exe', 'winlogon.exe', 'lsass.exe'],
+    fileLocations: ['C:\\Windows\\System32\\smss.exe', 'C:\\Windows\\System32\\lsass.exe'],
+    relatedNodeIds: ['system-services', 'security-srm', 'syscall-boundary'],
+    practiceCommands: [
+      {
+        id: 'sysproc-list',
+        title: { en: 'Inspect core Session 0 processes', ru: 'Проверка базовых процессов Session 0' },
+        command: 'Get-Process smss,csrss,wininit,services,lsass -ErrorAction SilentlyContinue | Select-Object Name, Id, SessionId, Handles',
+        shell: 'powershell',
+        explanation: {
+          en: 'Verifies the core Windows user-mode infrastructure processes and their SessionId.',
+          ru: 'Проверяет работу ключевых системных процессов Windows и их номер сессии (SessionId).'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'Termination of critical processes (csrss.exe, wininit.exe, lsass.exe) triggers an immediate bugcheck (BSOD) or forced reboot.',
+      ru: 'Аварийное завершение критических процессов (csrss.exe, wininit.exe, lsass.exe) приводит к BSOD или принудительной перезагрузке.'
+    },
+    enterpriseContext: {
+      en: 'Security teams closely monitor LSASS for credential access and verify process parent-child trees (e.g. wininit → services → svchost).',
+      ru: 'Инженеры ИБ и системные администраторы контролируют дерево процессов (wininit → services → svchost) и защиту LSASS.'
+    }
+  },
+  {
+    id: 'system-services',
+    view: 'architecture',
+    layer: 'user-mode',
+    badge: 'SCM / svchost',
+    title: { en: 'System Services (SCM)', ru: 'Системные службы (SCM)' },
+    shortSubtitle: {
+      en: 'services.exe, svchost.exe, background daemons & dependencies',
+      ru: 'services.exe, svchost.exe, фоновые службы и зависимости'
+    },
+    purpose: {
+      en: 'Runs long-lived background capabilities (Networking, Firewall, DNS Client, Windows Update, Event Log) independently of user logons.',
+      ru: 'Обеспечивает фоновую работу служб ОС (сеть, Firewall, DNS Client, Windows Update, Event Log) независимо от входа пользователя.'
+    },
+    architecturalPosition: {
+      en: 'Managed by services.exe (Service Control Manager) in User Mode; many DLL-based services share or isolate inside svchost.exe.',
+      ru: 'Управляется диспетчером services.exe в User Mode; многие службы на базе DLL выполняются внутри хост-процессов svchost.exe.'
+    },
+    components: ['services.exe (SCM)', 'svchost.exe', 'MpsSvc', 'BFE', 'Dnscache', 'Dhcp', 'EventLog'],
+    fileLocations: ['C:\\Windows\\System32\\services.exe', 'C:\\Windows\\System32\\svchost.exe', 'HKLM\\SYSTEM\\CurrentControlSet\\Services'],
+    relatedNodeIds: ['system-processes', 'security-srm', 'networking-stack', 'fs-config'],
+    networkLinks: [
+      {
+        technology: 'Services & Tools',
+        label: { en: 'Open Windows Tools Hub', ru: 'Открыть инструменты Windows' },
+        target: 'windows-tools'
+      }
+    ],
+    practiceCommands: [
+      {
+        id: 'svc-core-net',
+        title: { en: 'Check key network & security services', ru: 'Статус ключевых сетевых и защитных служб' },
+        command: 'Get-Service Dnscache,Dhcp,BFE,MpsSvc,EventLog | Format-Table Name, Status, StartType, DisplayName -AutoSize',
+        shell: 'powershell',
+        explanation: {
+          en: 'Displays live status and startup type of essential Windows networking and security services.',
+          ru: 'Показывает текущее состояние и тип запуска ключевых сетевых и защитных служб Windows.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'Broken service dependencies (e.g. MpsSvc failing because BFE is stopped) or wrong logon accounts are top root causes of subsystem outages.',
+      ru: 'Нарушенные зависимости служб (например, MpsSvc не стартует без BFE) и ошибки учётных записей запуска — частая причина сбоев.'
+    },
+    enterpriseContext: {
+      en: 'Daily bread of Windows admins: managing service dependencies, recovery actions, and inspecting Event IDs 7000–7045 in System Log.',
+      ru: 'Ежедневная задача системного администратора: контроль зависимостей служб и анализ событий 7000–7045 в журнале System.'
+    }
+  },
+  {
+    id: 'syscall-boundary',
+    view: 'architecture',
+    layer: 'syscall-boundary',
+    badge: 'Ring 3 ↔ Ring 0',
+    title: { en: 'System Call Boundary', ru: 'Граница системных вызовов (Syscall Boundary)' },
+    shortSubtitle: {
+      en: 'ntdll.dll → CPU syscall instruction → KiSystemCall64 → Kernel Executive',
+      ru: 'ntdll.dll → инструкция CPU syscall → KiSystemCall64 → ядро Windows'
+    },
+    purpose: {
+      en: 'Enforces hardware-backed privilege separation so user applications can request OS services safely without corrupting kernel memory.',
+      ru: 'Обеспечивает аппаратное разделение привилегий: приложения запрашивают услуги ОС безопасно, не имея прямого доступа к памяти ядра.'
+    },
+    architecturalPosition: {
+      en: 'The strict boundary between User Mode (Ring 3) and Kernel Mode (Ring 0). Simplified conceptual layer representing CPU mode switching.',
+      ru: 'Жёсткая граница между User Mode (Ring 3) и Kernel Mode (Ring 0). Упрощённый концептуальный слой переключения режима CPU.'
+    },
+    components: ['ntdll.dll (Nt*/Zw* stubs)', 'CPU syscall / sysret', 'KiSystemCall64', 'System Service Dispatch Table (SSDT)'],
+    fileLocations: ['C:\\Windows\\System32\\ntdll.dll', 'C:\\Windows\\System32\\ntoskrnl.exe'],
+    relatedNodeIds: ['win-api', 'nt-executive', 'security-srm'],
+    practiceCommands: [
+      {
+        id: 'syscall-ntdll-info',
+        title: { en: 'Check ntdll.dll & ntoskrnl.exe versions', ru: 'Версии ntdll.dll и ntoskrnl.exe' },
+        command: 'Get-Item C:\\Windows\\System32\\ntdll.dll, C:\\Windows\\System32\\ntoskrnl.exe | Select-Object Name, @{N="Version";E={$_.VersionInfo.FileVersion}}, LastWriteTime',
+        shell: 'powershell',
+        explanation: {
+          en: 'Compares the build versions of the user-mode syscall gateway (ntdll.dll) and kernel image (ntoskrnl.exe).',
+          ru: 'Сравнивает версии пользовательского шлюза системных вызовов (ntdll.dll) и образа ядра (ntoskrnl.exe).'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'Excessive context switches or high Privileged Time (% Kernel Time) indicate chatty I/O, antivirus filter overhead, or driver bottlenecks.',
+      ru: 'Высокий процент Kernel Time и частые переключения контекста указывают на избыточный ввод-вывод, нагрузку от фильтр-драйверов или проблемы драйверов.'
+    },
+    enterpriseContext: {
+      en: 'Understanding the Ring 3/0 boundary explains why EDR/antivirus hooks, ProcMon traces, and kernel crash dumps behave the way they do.',
+      ru: 'Понимание границы Ring 3/0 объясняет работу EDR/антивирусов, трассировок Process Monitor и дампов ядра (BSOD).'
+    }
+  },
+  {
+    id: 'nt-executive',
+    view: 'architecture',
+    layer: 'kernel-mode',
+    hasDrilldown: true,
+    badge: 'Ring 0 · Drill-down',
+    title: { en: 'Windows NT Executive & Kernel', ru: 'Windows NT Executive и ядро' },
+    shortSubtitle: {
+      en: 'Process, Memory, I/O, Object, Config & Cache Managers (ntoskrnl.exe)',
+      ru: 'Диспетчеры процессов, памяти, I/O, объектов, конфигурации и кэша (ntoskrnl.exe)'
+    },
+    purpose: {
+      en: 'Coordinates all core OS resources: CPU scheduling, virtual memory, handles/objects, file I/O packets (IRPs), and registry hives.',
+      ru: 'Управляет всеми базовыми ресурсами ОС: планированием потоков, виртуальной памятью, дескрипторами, пакетами I/O (IRP) и реестром.'
+    },
+    architecturalPosition: {
+      en: 'Central core of Kernel Mode (Ring 0) inside ntoskrnl.exe. Click "Explore Subsystem" to open its internal managers.',
+      ru: 'Центральное ядро Kernel Mode (Ring 0) внутри ntoskrnl.exe. Откройте подсистему (Level 2), чтобы изучить её внутренние менеджеры.'
+    },
+    components: ['ntoskrnl.exe', 'Process & Thread Manager', 'Memory Manager', 'I/O Manager', 'Object Manager', 'Configuration Manager', 'Cache Manager'],
+    fileLocations: ['C:\\Windows\\System32\\ntoskrnl.exe'],
+    relatedNodeIds: ['syscall-boundary', 'security-srm', 'networking-stack', 'drivers-hal'],
+    practiceCommands: [
+      {
+        id: 'exec-os-mem',
+        title: { en: 'Inspect OS build & memory commit', ru: 'Сборка ОС и состояние памяти' },
+        command: 'Get-CimInstance Win32_OperatingSystem | Select-Object Caption, Version, BuildNumber, @{N="FreeRAM_GB";E={[math]::Round($_.FreePhysicalMemory/1MB,2)}}, @{N="TotalRAM_GB";E={[math]::Round($_.TotalVisibleMemorySize/1MB,2)}}',
+        shell: 'powershell',
+        explanation: {
+          en: 'Queries WMI/CIM for the active Windows NT kernel build and physical memory utilization.',
+          ru: 'Получает через CIM текущую сборку ядра Windows NT и объём доступной/общей физической памяти.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'Kernel pool leaks, high handle counts, or memory commit exhaustion manifest as sluggishness or bugchecks.',
+      ru: 'Утечки пула ядра, рост числа дескрипторов или исчерпание Commit Charge вызывают замедление системы и сбои ядра.'
+    },
+    enterpriseContext: {
+      en: 'Foundation for capacity planning, server performance tuning, and analyzing Memory/Handle leaks on Windows Server.',
+      ru: 'База для планирования ресурсов, анализа утечек памяти/дескрипторов и диагностики производительности Windows Server.'
+    }
+  },
+  {
+    id: 'security-srm',
+    view: 'architecture',
+    layer: 'kernel-mode',
+    hasDrilldown: true,
+    badge: 'Security · Drill-down',
+    title: { en: 'Security Architecture & Firewall', ru: 'Безопасность и Windows Firewall' },
+    shortSubtitle: {
+      en: 'SRM, LSASS, Access Tokens, ACL, MpsSvc → BFE → WFP',
+      ru: 'SRM, LSASS, токены доступа, ACL, MpsSvc → BFE → WFP'
+    },
+    purpose: {
+      en: 'Enforces authentication, object access control (ACL/Tokens), and network traffic filtering across User and Kernel Mode.',
+      ru: 'Обеспечивает аутентификацию, проверку прав доступа (ACL/токены) и фильтрацию сетевого трафика на уровнях User и Kernel Mode.'
+    },
+    architecturalPosition: {
+      en: 'Spans both Kernel Mode (Security Reference Monitor, WFP) and User Mode (LSASS, MpsSvc, BFE). Open Level 2 to explore its blocks.',
+      ru: 'Охватывает Kernel Mode (SRM, WFP) и User Mode (LSASS, MpsSvc, BFE). Откройте Level 2, чтобы перейти к компонентам, включая Windows Firewall.'
+    },
+    components: ['Security Reference Monitor (SRM)', 'lsass.exe', 'MpsSvc (Windows Defender Firewall)', 'BFE (Base Filtering Engine)', 'WFP (Windows Filtering Platform)'],
+    fileLocations: ['C:\\Windows\\System32\\lsass.exe', 'C:\\Windows\\System32\\mpssvc.dll', 'C:\\Windows\\System32\\drivers\\fwpkclnt.sys'],
+    relatedNodeIds: ['system-processes', 'system-services', 'networking-stack', 'nt-executive'],
+    networkLinks: [
+      {
+        technology: 'Firewall / Security Audit',
+        label: { en: 'Open LAN & Security Hub', ru: 'Открыть LAN и безопасность' },
+        target: 'lan-security:security'
+      },
+      {
+        technology: 'Live Connections',
+        label: { en: 'Inspect active TCP/UDP sockets', ru: 'Проверить активные порты' },
+        target: 'network-live:connections'
+      }
+    ],
+    practiceCommands: [
+      {
+        id: 'sec-fw-status',
+        title: { en: 'Check Firewall services & profiles', ru: 'Проверить службы и профили Firewall' },
+        command: 'Get-Service MpsSvc,BFE | Format-Table Name,Status,StartType; Get-NetFirewallProfile | Select-Object Name,Enabled,DefaultInboundAction,DefaultOutboundAction',
+        shell: 'powershell',
+        explanation: {
+          en: 'Read-only check of Windows Defender Firewall service, Base Filtering Engine, and active firewall profiles.',
+          ru: 'Безопасная проверка состояния служб MpsSvc и BFE, а также активных профилей брандмауэра Windows.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'Blocked application traffic often stems from mismatched Network Profile (Public vs Private), missing inbound rules, or stopped BFE.',
+      ru: 'Блокировка трафика приложений часто вызвана неверным сетевым профилем (Public вместо Private), правилами Firewall или остановкой BFE.'
+    },
+    enterpriseContext: {
+      en: 'Directly maps to Active Directory Kerberos/NTLM auth, GPO Firewall policies, and Zero-Trust endpoint hardening.',
+      ru: 'Прямая связь с Active Directory (Kerberos/NTLM), групповыми политиками брандмауэра и корпоративной защитой рабочих станций.'
+    }
+  },
+  {
+    id: 'networking-stack',
+    view: 'architecture',
+    layer: 'kernel-mode',
+    hasDrilldown: true,
+    badge: 'Network · Drill-down',
+    title: { en: 'Windows Networking Stack', ru: 'Сетевой стек Windows' },
+    shortSubtitle: {
+      en: 'Winsock → AFD.sys → tcpip.sys → WFP → NDIS → NIC',
+      ru: 'Winsock → AFD.sys → tcpip.sys → WFP → NDIS → сетевой адаптер'
+    },
+    purpose: {
+      en: 'Implements TCP/IP, UDP, routing, DNS/DHCP resolution, and packet handoff between user sockets and physical network adapters.',
+      ru: 'Реализует TCP/IP, UDP, маршрутизацию, разрешение DNS/DHCP и передачу пакетов между сокетами приложений и сетевыми адаптерами.'
+    },
+    architecturalPosition: {
+      en: 'Bridges User-Mode Winsock APIs down through kernel protocol drivers (AFD.sys, tcpip.sys, NDIS) to hardware NIC drivers.',
+      ru: 'Соединяет пользовательский API Winsock через драйверы ядра (AFD.sys, tcpip.sys, NDIS) с драйверами сетевых карт.'
+    },
+    components: ['ws2_32.dll', 'afd.sys', 'tcpip.sys', 'ndis.sys', 'Dnscache', 'Dhcp'],
+    fileLocations: ['C:\\Windows\\System32\\drivers\\tcpip.sys', 'C:\\Windows\\System32\\drivers\\afd.sys', 'C:\\Windows\\System32\\drivers\\ndis.sys'],
+    relatedNodeIds: ['win-api', 'security-srm', 'drivers-hal', 'hardware-layer'],
+    networkLinks: [
+      {
+        technology: 'TCP/IP & Interfaces',
+        label: { en: 'Open Network Live', ru: 'Открыть Сеть Live' },
+        target: 'network-live:overview'
+      },
+      {
+        technology: 'Packet Capture',
+        label: { en: 'Open Packet Analyzer', ru: 'Открыть анализатор пакетов' },
+        target: 'traffic-lab:packets'
+      }
+    ],
+    practiceCommands: [
+      {
+        id: 'net-adapters-routes',
+        title: { en: 'Inspect active adapters & IP config', ru: 'Сетевые адаптеры и IP-адреса' },
+        command: 'Get-NetAdapter | Select-Object Name, Status, LinkSpeed, InterfaceDescription; Get-NetIPAddress -AddressFamily IPv4 | Where-Object {$_.IPAddress -ne "127.0.0.1"} | Select-Object InterfaceAlias, IPAddress, PrefixLength',
+        shell: 'powershell',
+        explanation: {
+          en: 'Lists network adapters, link speeds, and assigned IPv4 addresses on this computer.',
+          ru: 'Показывает сетевые адаптеры, скорость линка и назначенные IPv4-адреса на этом ПК.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'Isolate layer by layer: NIC link (L1/L2) → IP/Gateway/ARP (L3) → Port/Firewall (L4) → DNS/TLS/App (L7).',
+      ru: 'Локализуйте сбои послойно: линк адаптера (L1/L2) → IP/шлюз/ARP (L3) → порт/Firewall (L4) → DNS/TLS/приложение (L7).'
+    },
+    enterpriseContext: {
+      en: 'Core bridge between Windows administration and network engineering — essential for diagnosing VPN, VLAN, DNS, and firewall issues.',
+      ru: 'Главный мост между администрированием Windows и сетями: основа диагностики VPN, VLAN, DNS и межсетевых экранов.'
+    }
+  },
+  {
+    id: 'drivers-hal',
+    view: 'architecture',
+    layer: 'kernel-mode',
+    badge: 'Drivers / HAL',
+    title: { en: 'Device Drivers, PnP & HAL', ru: 'Драйверы устройств, PnP и HAL' },
+    shortSubtitle: {
+      en: 'Kernel drivers (.sys), Plug and Play, Hardware Abstraction Layer (hal.dll)',
+      ru: 'Драйверы ядра (.sys), Plug and Play, слой абстракции оборудования (hal.dll)'
+    },
+    purpose: {
+      en: 'Translates generic kernel I/O requests into vendor-specific hardware commands and abstracts motherboard/CPU platform differences.',
+      ru: 'Преобразует универсальные запросы ввода-вывода ядра в команды конкретного оборудования и скрывает различия материнских плат.'
+    },
+    architecturalPosition: {
+      en: 'Lowest tier of Kernel Mode (Ring 0), sitting directly above physical controllers and devices.',
+      ru: 'Нижний уровень Kernel Mode (Ring 0), взаимодействующий напрямую с физическими контроллерами и устройствами.'
+    },
+    components: ['Kernel-Mode Drivers (.sys)', 'WDF / WDM', 'PnP Manager', 'Power Manager', 'hal.dll'],
+    fileLocations: ['C:\\Windows\\System32\\drivers', 'C:\\Windows\\System32\\DriverStore\\FileRepository'],
+    relatedNodeIds: ['nt-executive', 'networking-stack', 'hardware-layer', 'fs-drivers'],
+    networkLinks: [
+      {
+        technology: 'Device Manager',
+        label: { en: 'Open Windows Tools Hub', ru: 'Открыть инструменты Windows' },
+        target: 'windows-tools'
+      }
+    ],
+    practiceCommands: [
+      {
+        id: 'drv-running',
+        title: { en: 'List running kernel drivers (sample)', ru: 'Загруженные драйверы ядра (пример)' },
+        command: 'Get-CimInstance Win32_SystemDriver | Where-Object {$_.State -eq "Running"} | Select-Object -First 15 Name, DisplayName, StartMode',
+        shell: 'powershell',
+        explanation: {
+          en: 'Queries running Windows kernel drivers using modern PowerShell CIM.',
+          ru: 'Показывает работающие драйверы ядра через современный Get-CimInstance.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'Buggy third-party kernel drivers are the #1 cause of Blue Screens (BSOD), sleep/wake failures, and NIC packet drops.',
+      ru: 'Ошибки сторонних драйверов ядра — главная причина BSOD, сбоев сна/пробуждения и потерь пакетов на сетевых картах.'
+    },
+    enterpriseContext: {
+      en: 'Managing signed driver baselines, NIC offloading bugs, and storage controller firmware across corporate fleets and servers.',
+      ru: 'Контроль подписанных драйверов, проблем с NIC offloading и прошивок контроллеров на парке рабочих станций и серверах.'
+    }
+  },
+  {
+    id: 'hardware-layer',
+    view: 'architecture',
+    layer: 'hardware',
+    badge: 'Physical',
+    title: { en: 'Hardware: CPU, RAM, Storage & NIC', ru: 'Оборудование: CPU, RAM, диски и NIC' },
+    shortSubtitle: {
+      en: 'Motherboard, UEFI/BIOS, CPU rings, RAM, NVMe/SATA, Network Adapters',
+      ru: 'Материнская плата, UEFI/BIOS, кольца CPU, RAM, NVMe/SATA, сетевые карты'
+    },
+    purpose: {
+      en: 'Provides physical execution cores, memory cells, persistent storage, and electrical/optical network transmission.',
+      ru: 'Обеспечивает физические вычисления, оперативную память, долговременное хранение данных и передачу сигналов по сети.'
+    },
+    architecturalPosition: {
+      en: 'Foundation beneath HAL and drivers. Switch to "Physical & Storage" view above to inspect the disk/partition/volume chain.',
+      ru: 'Фундамент под HAL и драйверами. Переключитесь на вид «Физика и диски» сверху, чтобы изучить цепочку диск → раздел → том.'
+    },
+    components: ['UEFI / BIOS', 'CPU (Privilege Rings + MMU)', 'RAM (DDR)', 'NVMe / AHCI Storage', 'PCIe Network Adapter (NIC)'],
+    fileLocations: ['Firmware (UEFI NVRAM)', 'PCIe / ACPI Bus'],
+    relatedNodeIds: ['drivers-hal', 'networking-stack', 'phys-disk'],
+    practiceCommands: [
+      {
+        id: 'hw-cpu-board',
+        title: { en: 'Inspect CPU & Motherboard via CIM', ru: 'Процессор и материнская плата (CIM)' },
+        command: 'Get-CimInstance Win32_Processor | Select-Object Name, NumberOfCores, NumberOfLogicalProcessors; Get-CimInstance Win32_BaseBoard | Select-Object Manufacturer, Product',
+        shell: 'powershell',
+        explanation: {
+          en: 'Reads real CPU core count and motherboard model directly from Windows CIM.',
+          ru: 'Считывает модель процессора, количество ядер и модель материнской платы через CIM.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'Hardware faults appear as WHEA-Logger events, SMART disk warnings, ECC/memory errors, or physical link flaps.',
+      ru: 'Аппаратные сбои проявляются в событиях WHEA-Logger, предупреждениях SMART, ошибках памяти или пропадании линка NIC.'
+    },
+    enterpriseContext: {
+      en: 'Essential when managing physical workstations and servers (like Dell PowerEdge R420): BIOS/UEFI, RAID/HBA, and NIC teaming.',
+      ru: 'Ключевая база для обслуживания рабочих станций и серверов (включая Dell PowerEdge): UEFI, RAID/HBA и сетевые адаптеры.'
+    }
+  },
+
+  // =========================================================================
+  // LEVEL 2 DRILL-DOWN: SECURITY ARCHITECTURE (`parentId: 'security-srm'`)
+  // =========================================================================
+  {
+    id: 'sec-firewall',
+    view: 'architecture',
+    layer: 'kernel-mode',
+    parentId: 'security-srm',
+    badge: 'Stage C Pilot',
+    title: { en: 'Windows Firewall (MpsSvc → BFE → WFP)', ru: 'Windows Firewall (MpsSvc → BFE → WFP)' },
+    shortSubtitle: {
+      en: 'Management UI → MpsSvc → Base Filtering Engine → WFP → TCP/IP Stack',
+      ru: 'Управление → MpsSvc → Base Filtering Engine → WFP → стек TCP/IP'
+    },
+    purpose: {
+      en: 'Filters inbound and outbound network traffic by rules, applications, ports, and network profiles (Domain / Private / Public).',
+      ru: 'Фильтрует входящий и исходящий сетевой трафик по правилам, приложениям, портам и сетевым профилям (Domain / Private / Public).'
+    },
+    architecturalPosition: {
+      en: 'Spans User Mode (Firewall UI, MpsSvc, BFE) and Kernel Mode (Windows Filtering Platform hooks inside tcpip.sys). Full Stage C vertical slice coming next!',
+      ru: 'Соединяет User Mode (интерфейс управления, MpsSvc, BFE) и Kernel Mode (фильтры WFP внутри стека TCP/IP). В Этапе C здесь появится детальный разбор Level 3–5.'
+    },
+    components: ['wf.msc (Management)', 'MpsSvc (Windows Defender Firewall)', 'BFE (Base Filtering Engine)', 'WFP (fwpkclnt.sys / tcpip.sys)'],
+    fileLocations: ['C:\\Windows\\System32\\mpssvc.dll', 'C:\\Windows\\System32\\bfe.dll', 'HKLM\\SYSTEM\\CurrentControlSet\\Services\\SharedAccess\\Parameters\\FirewallPolicy'],
+    relatedNodeIds: ['sec-lsass', 'sec-event-audit', 'networking-stack'],
+    networkLinks: [
+      {
+        technology: 'Firewall / Security',
+        label: { en: 'Open LAN & Security Hub', ru: 'Открыть LAN и безопасность' },
+        target: 'lan-security:security'
+      },
+      {
+        technology: 'TCP Connections',
+        label: { en: 'Inspect live TCP connections', ru: 'Живые TCP-соединения' },
+        target: 'network-live:connections'
+      }
+    ],
+    practiceCommands: [
+      {
+        id: 'fw-l2-services',
+        title: { en: 'Inspect MpsSvc & BFE + Profiles', ru: 'Проверить MpsSvc, BFE и профили' },
+        command: 'Get-Service MpsSvc,BFE | Format-Table Name,Status,StartType; Get-NetFirewallProfile | Select-Object Name,Enabled,DefaultInboundAction,DefaultOutboundAction',
+        shell: 'powershell',
+        explanation: {
+          en: 'Checks whether both core Firewall services are running and shows default inbound/outbound actions per profile.',
+          ru: 'Проверяет работу обеих базовых служб брандмауэра и политику по умолчанию для каждого сетевого профиля.'
+        }
+      },
+      {
+        id: 'fw-l2-rules',
+        title: { en: 'List enabled inbound allow rules (top 15)', ru: 'Активные входящие разрешающие правила (топ 15)' },
+        command: 'Get-NetFirewallRule -Direction Inbound -Enabled True -Action Allow | Select-Object -First 15 DisplayName, Profile',
+        shell: 'powershell',
+        explanation: {
+          en: 'Lists active inbound allow rules currently enforced by Windows Defender Firewall.',
+          ru: 'Выводит активные входящие правила, разрешающие подключения в брандмауэре Windows.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'Always verify: (1) MpsSvc & BFE running, (2) active network category (Public blocks most inbound services), (3) conflicting GPO/block rules.',
+      ru: 'Проверяйте по порядку: (1) работают ли MpsSvc и BFE, (2) какой сетевой профиль активен (Public блокирует входящие), (3) нет ли запрещающих правил или GPO.'
+    },
+    enterpriseContext: {
+      en: 'Separating Management UI from MpsSvc/BFE/WFP is crucial when third-party firewalls or EDR agents register their own WFP callouts.',
+      ru: 'Понимание разницы между интерфейсом, MpsSvc, BFE и WFP критично при конфликтах со сторонними антивирусами/EDR, которые тоже используют WFP.'
+    }
+  },
+  {
+    id: 'sec-lsass',
+    view: 'architecture',
+    layer: 'user-mode',
+    parentId: 'security-srm',
+    badge: 'Auth / Tokens',
+    title: { en: 'LSASS, SID & Access Tokens', ru: 'LSASS, SID и токены доступа' },
+    shortSubtitle: {
+      en: 'Local Security Authority, Kerberos/NTLM authentication, logon sessions',
+      ru: 'Подсистема аутентификации, Kerberos/NTLM, сессии входа'
+    },
+    purpose: {
+      en: 'Authenticates users (local SAM or Active Directory Kerberos/NTLM) and issues Access Tokens containing SIDs and privileges.',
+      ru: 'Выполняет аутентификацию пользователей (локальный SAM или Active Directory Kerberos/NTLM) и выдаёт Access Token с SID и привилегиями.'
+    },
+    architecturalPosition: {
+      en: 'User-mode protected process (lsass.exe) communicating with Kernel Security Reference Monitor (SRM) via ALPC.',
+      ru: 'Защищённый процесс User Mode (lsass.exe), взаимодействующий с ядерным SRM по каналу ALPC.'
+    },
+    components: ['lsass.exe', 'SAM / Kerberos / NTLM providers', 'SID (Security Identifier)', 'Access Token'],
+    fileLocations: ['C:\\Windows\\System32\\lsass.exe', 'C:\\Windows\\System32\\config\\SAM'],
+    relatedNodeIds: ['sec-uac-acl', 'sec-event-audit', 'system-processes'],
+    practiceCommands: [
+      {
+        id: 'sec-whoami',
+        title: { en: 'Inspect current user SID, groups & privileges', ru: 'Текущий SID, группы и привилегии' },
+        command: 'whoami /user; whoami /groups | Select-Object -First 15',
+        shell: 'powershell',
+        explanation: {
+          en: 'Displays the Security Identifier (SID) and group memberships inside your current Access Token.',
+          ru: 'Показывает ваш SID и список групп безопасности внутри текущего Access Token.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'Domain logon failures usually involve DNS/SRVC records, time skew (Kerberos > 5 min), or broken machine trust channels.',
+      ru: 'Сбои входа в домен чаще всего связаны с DNS, рассинхронизацией времени (Kerberos > 5 мин) или нарушением доверия рабочей станции.'
+    },
+    enterpriseContext: {
+      en: 'Core mechanism behind Active Directory SSO, service accounts, and least-privilege administration.',
+      ru: 'Фундамент Active Directory, единого входа (SSO), сервисных учётных записей и модели минимальных привилегий.'
+    }
+  },
+  {
+    id: 'sec-uac-acl',
+    view: 'architecture',
+    layer: 'kernel-mode',
+    parentId: 'security-srm',
+    badge: 'SRM / ACL',
+    title: { en: 'SRM, ACLs & UAC Split-Token', ru: 'SRM, списки ACL и UAC' },
+    shortSubtitle: {
+      en: 'Object permission checks, DACL, Mandatory Integrity Control, elevation',
+      ru: 'Проверка прав на объекты, DACL, уровни целостности и повышение прав'
+    },
+    purpose: {
+      en: 'Decides whether a process token is allowed to read, write, or execute a file, registry key, service, or kernel object.',
+      ru: 'Решает, имеет ли процесс право читать, изменять или запускать файл, ветку реестра, службу или объект ядра.'
+    },
+    architecturalPosition: {
+      en: 'Enforced in Kernel Mode by the Security Reference Monitor (SRM) on every object open request.',
+      ru: 'Выполняется в Kernel Mode модулем Security Reference Monitor (SRM) при каждом открытии объекта.'
+    },
+    components: ['Security Reference Monitor', 'Security Descriptor (DACL/SACL)', 'UAC Split Token (Medium vs High Integrity)'],
+    fileLocations: ['ntoskrnl.exe (SRM)', 'NTFS ACL metadata', 'Registry key ACLs'],
+    relatedNodeIds: ['sec-lsass', 'sec-firewall', 'nt-executive'],
+    practiceCommands: [
+      {
+        id: 'sec-acl-sample',
+        title: { en: 'Inspect ACL of C:\\Windows\\System32', ru: 'Проверить ACL папки System32' },
+        command: '(Get-Acl C:\\Windows\\System32).Access | Select-Object -First 10 IdentityReference, FileSystemRights, AccessControlType',
+        shell: 'powershell',
+        explanation: {
+          en: 'Shows real Access Control Entries (ACEs) protecting the Windows System32 directory.',
+          ru: 'Показывает реальные записи контроля доступа (ACE), защищающие каталог System32.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: '"Access Denied" errors stem from missing DACL permission, Medium Integrity token (not elevated), or TrustedInstaller ownership.',
+      ru: 'Ошибки «Отказано в доступе» вызваны отсутствием прав в DACL, невысоким уровнем целостности (без UAC) или владельцем TrustedInstaller.'
+    },
+    enterpriseContext: {
+      en: 'Critical for NTFS file server permissions, service hardening, and diagnosing why a script works interactively but fails as a service.',
+      ru: 'Критично для настройки прав NTFS на файловых серверах и разбора ситуаций, когда скрипт работает вручную, но падает в службе.'
+    }
+  },
+  {
+    id: 'sec-event-audit',
+    view: 'architecture',
+    layer: 'user-mode',
+    parentId: 'security-srm',
+    badge: 'Event Log',
+    title: { en: 'Security Event Log & Auditing', ru: 'Журнал безопасности и аудит' },
+    shortSubtitle: {
+      en: 'EventLog service, ETW, Security & Firewall Audit Event IDs',
+      ru: 'Служба EventLog, ETW, события входа и фильтрации пакетов'
+    },
+    purpose: {
+      en: 'Records security-relevant system events (logons, privilege use, service installs, firewall drops) for investigation and compliance.',
+      ru: 'Фиксирует события безопасности (входы, повышение прав, установку служб, блокировки Firewall) для расследования и аудита.'
+    },
+    architecturalPosition: {
+      en: 'User-mode EventLog service receiving structured traces from Kernel ETW providers and LSASS/SRM.',
+      ru: 'Служба EventLog в User Mode, принимающая события от провайдеров ядра ETW, LSASS и SRM.'
+    },
+    components: ['EventLog (wevtsvc.dll)', 'ETW (Event Tracing for Windows)', 'Security.evtx', 'System.evtx'],
+    fileLocations: ['C:\\Windows\\System32\\winevt\\Logs'],
+    relatedNodeIds: ['sec-firewall', 'sec-lsass', 'system-services'],
+    practiceCommands: [
+      {
+        id: 'sec-recent-sys-events',
+        title: { en: 'Recent System Warning/Error events', ru: 'Последние предупреждения/ошибки System' },
+        command: 'Get-WinEvent -FilterHashtable @{LogName="System"; Level=1,2,3} -MaxEvents 10 | Select-Object TimeCreated, Id, ProviderName, @{N="Msg";E={$_.Message.Split("`n")[0]}}',
+        shell: 'powershell',
+        explanation: {
+          en: 'Reads the 10 most recent Critical/Error/Warning events from the System event log (read-only).',
+          ru: 'Считывает 10 последних критических ошибок и предупреждений из журнала System.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'Always correlate timestamps across System, Application, and Firewall logs rather than guessing root causes.',
+      ru: 'Всегда сопоставляйте временные метки в журналах System, Application и Firewall вместо догадок.'
+    },
+    enterpriseContext: {
+      en: 'Event Logs & ETW feed SIEM systems (Splunk, Sentinel, Wazuh) across corporate networks.',
+      ru: 'Журналы событий и ETW — основной источник телеметрии для корпоративных SIEM-систем.'
+    }
+  },
+
+  // =========================================================================
+  // LEVEL 2 DRILL-DOWN: NETWORKING STACK (`parentId: 'networking-stack'`)
+  // =========================================================================
+  {
+    id: 'net-winsock',
+    view: 'architecture',
+    layer: 'user-mode',
+    parentId: 'networking-stack',
+    badge: 'Sockets',
+    title: { en: 'Winsock & AFD.sys', ru: 'Winsock и драйвер AFD.sys' },
+    shortSubtitle: {
+      en: 'ws2_32.dll user socket API → Ancillary Function Driver (afd.sys)',
+      ru: 'Пользовательский API сокетов ws2_32.dll → драйвер ядра afd.sys'
+    },
+    purpose: {
+      en: 'Provides the standard socket API (connect, send, recv) to applications and bridges user buffers into kernel transport drivers.',
+      ru: 'Предоставляет приложениям стандартный API сокетов и передаёт буферы данных в транспортные драйверы ядра.'
+    },
+    architecturalPosition: {
+      en: 'Top of the Windows networking stack (User Mode ws2_32.dll + Kernel Mode afd.sys).',
+      ru: 'Верхняя часть сетевого стека Windows (User Mode ws2_32.dll + Kernel Mode afd.sys).'
+    },
+    components: ['ws2_32.dll', 'mswsock.dll', 'afd.sys'],
+    fileLocations: ['C:\\Windows\\System32\\ws2_32.dll', 'C:\\Windows\\System32\\drivers\\afd.sys'],
+    relatedNodeIds: ['net-tcpip', 'win-api'],
+    networkLinks: [
+      {
+        technology: 'Active Sockets',
+        label: { en: 'Inspect live TCP/UDP sockets', ru: 'Открыть активные соединения' },
+        target: 'network-live:connections'
+      }
+    ],
+    practiceCommands: [
+      {
+        id: 'net-tcp-listen',
+        title: { en: 'List listening TCP sockets with PID', ru: 'Слушающие TCP-порты и PID процессов' },
+        command: 'Get-NetTCPConnection -State Listen | Select-Object -First 15 LocalAddress, LocalPort, OwningProcess | Sort-Object LocalPort',
+        shell: 'powershell',
+        explanation: {
+          en: 'Shows local TCP ports currently in LISTEN state and which process owns each socket.',
+          ru: 'Показывает локальные TCP-порты в состоянии LISTEN и PID процесса-владельца.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'Port exhaustion (ephemeral ports), Winsock catalog corruption, or WSAECONNREFUSED / WSAETIMEDOUT errors surface here.',
+      ru: 'Здесь проявляются исчерпание эфемерных портов, ошибки сокетов (Connection Refused / Timeout) и сбои каталога Winsock.'
+    },
+    enterpriseContext: {
+      en: 'Mapping a TCP port back to OwningProcess is step #1 in Application Support when a service fails to bind or connect.',
+      ru: 'Связывание TCP-порта с процессом-владельцем — первый шаг в Application Support при конфликтах портов и сбоях подключения.'
+    }
+  },
+  {
+    id: 'net-tcpip',
+    view: 'architecture',
+    layer: 'kernel-mode',
+    parentId: 'networking-stack',
+    badge: 'L3 / L4',
+    title: { en: 'TCP/IP Stack (tcpip.sys)', ru: 'Стек TCP/IP (tcpip.sys)' },
+    shortSubtitle: {
+      en: 'IPv4/IPv6 routing, TCP state machine, ARP/NDP, WFP callout hooks',
+      ru: 'Маршрутизация IPv4/IPv6, состояния TCP, ARP/NDP, точки перехвата WFP'
+    },
+    purpose: {
+      en: 'Handles IP packet encapsulation, routing table lookups, TCP handshakes/retransmissions, and integrates with WFP firewall filtering.',
+      ru: 'Выполняет инкапсуляцию IP-пакетов, поиск по таблице маршрутов, TCP-соединения и фильтрацию через точки WFP.'
+    },
+    architecturalPosition: {
+      en: 'Core Kernel-Mode transport and network driver sitting between AFD.sys and NDIS.',
+      ru: 'Ключевой транспортно-сетевой драйвер ядра между AFD.sys и NDIS.'
+    },
+    components: ['tcpip.sys', 'Routing Table', 'ARP / Neighbor Cache', 'WFP Hooks'],
+    fileLocations: ['C:\\Windows\\System32\\drivers\\tcpip.sys', 'HKLM\\SYSTEM\\CurrentControlSet\\Services\\Tcpip\\Parameters'],
+    relatedNodeIds: ['net-winsock', 'net-ndis', 'sec-firewall'],
+    networkLinks: [
+      {
+        technology: 'Routing & Diagnostics',
+        label: { en: 'Open Network Diagnostics', ru: 'Открыть сетевую диагностику' },
+        target: 'network-live:diagnostics'
+      },
+      {
+        technology: 'Packet Dissection',
+        label: { en: 'Open Packet Analyzer', ru: 'Открыть анализатор пакетов' },
+        target: 'traffic-lab:packets'
+      }
+    ],
+    practiceCommands: [
+      {
+        id: 'net-routes',
+        title: { en: 'Inspect IPv4 routing table', ru: 'Таблица маршрутизации IPv4' },
+        command: 'Get-NetRoute -AddressFamily IPv4 | Sort-Object RouteMetric | Select-Object -First 15 DestinationPrefix, NextHop, InterfaceAlias, RouteMetric',
+        shell: 'powershell',
+        explanation: {
+          en: 'Displays the active IPv4 routes used by tcpip.sys to decide where packets are forwarded.',
+          ru: 'Показывает активные маршруты IPv4, по которым tcpip.sys выбирает шлюз и интерфейс отправки.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'Missing default gateway, asymmetric VPN routes, or stale ARP entries cause packets to never reach the intended hop.',
+      ru: 'Отсутствие шлюза по умолчанию, неверная метрика маршрута VPN или устаревшие записи ARP нарушают доставку пакетов.'
+    },
+    enterpriseContext: {
+      en: 'Essential for troubleshooting multi-homed servers, split-tunnel VPNs, and VLAN routing.',
+      ru: 'Критично для диагностики серверов с несколькими интерфейсами, VPN со split-tunnel и маршрутизации VLAN.'
+    }
+  },
+  {
+    id: 'net-dns-dhcp',
+    view: 'architecture',
+    layer: 'user-mode',
+    parentId: 'networking-stack',
+    badge: 'Services',
+    title: { en: 'DNS Client & DHCP Client', ru: 'Службы DNS Client и DHCP Client' },
+    shortSubtitle: {
+      en: 'Dnscache name resolution & caching, Dhcp automatic IP/gateway/DNS leases',
+      ru: 'Разрешение и кэш имён (Dnscache), автоматическая выдача IP/шлюза/DNS (Dhcp)'
+    },
+    purpose: {
+      en: 'Resolves hostnames to IP addresses (with local caching) and automatically configures IPv4/IPv6 network parameters via DHCP.',
+      ru: 'Преобразует доменные имена в IP-адреса (с локальным кэшем) и автоматически получает сетевые настройки от DHCP-сервера.'
+    },
+    architecturalPosition: {
+      en: 'User-mode Windows services hosted in svchost.exe that configure and query tcpip.sys.',
+      ru: 'Системные службы User Mode внутри svchost.exe, настраивающие и использующие стек tcpip.sys.'
+    },
+    components: ['Dnscache (DNS Client)', 'Dhcp (DHCP Client)', 'hosts file', 'DNS Resolver Cache'],
+    fileLocations: ['C:\\Windows\\System32\\dnsrslvr.dll', 'C:\\Windows\\System32\\drivers\\etc\\hosts'],
+    relatedNodeIds: ['net-tcpip', 'system-services'],
+    networkLinks: [
+      {
+        technology: 'DNS Lookup',
+        label: { en: 'Run DNS Check in Diagnostics', ru: 'Проверить DNS в диагностике' },
+        target: 'network-live:diagnostics'
+      }
+    ],
+    practiceCommands: [
+      {
+        id: 'net-dns-servers',
+        title: { en: 'Inspect configured DNS servers', ru: 'Настроенные DNS-серверы' },
+        command: 'Get-DnsClientServerAddress -AddressFamily IPv4 | Where-Object {$_.ServerAddresses.Count -gt 0} | Format-Table InterfaceAlias, ServerAddresses -AutoSize',
+        shell: 'powershell',
+        explanation: {
+          en: 'Shows which DNS servers each active network interface currently uses.',
+          ru: 'Показывает, какие DNS-серверы назначены каждому активному сетевому интерфейсу.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'If ping by IP works but browser/hostname fails, inspect DNS servers, hosts overrides, and DNS cache.',
+      ru: 'Если ping по IP работает, а по имени — нет, проверяйте DNS-серверы, файл hosts и локальный кэш DNS.'
+    },
+    enterpriseContext: {
+      en: 'In Active Directory, DNS is mandatory for locating Domain Controllers (SRV records) and Kerberos services.',
+      ru: 'В Active Directory DNS критически важен для поиска контроллеров домена (SRV-записи) и работы Kerberos.'
+    }
+  },
+  {
+    id: 'net-ndis',
+    view: 'architecture',
+    layer: 'kernel-mode',
+    parentId: 'networking-stack',
+    badge: 'L2 / NIC',
+    title: { en: 'NDIS & Network Adapter Drivers', ru: 'NDIS и драйверы сетевых адаптеров' },
+    shortSubtitle: {
+      en: 'Network Driver Interface Specification, Npcap filter driver, NIC miniports',
+      ru: 'Интерфейс сетевых драйверов (ndis.sys), фильтр Npcap и минипорт-драйверы NIC'
+    },
+    purpose: {
+      en: 'Standardizes communication between kernel protocol drivers (tcpip.sys, Npcap) and vendor network adapter hardware drivers.',
+      ru: 'Стандартизирует взаимодействие между протокольными драйверами (tcpip.sys, Npcap) и драйверами конкретных сетевых карт.'
+    },
+    architecturalPosition: {
+      en: 'Lower kernel networking layer (ndis.sys + LWF filter drivers + NIC miniport) directly above physical Ethernet/Wi-Fi hardware.',
+      ru: 'Нижний ядерный слой сети (ndis.sys + фильтр-драйверы + минипорт NIC) непосредственно над физическим адаптером.'
+    },
+    components: ['ndis.sys', 'Npcap Lightweight Filter (npcap.sys)', 'NIC Miniport Driver (.sys)'],
+    fileLocations: ['C:\\Windows\\System32\\drivers\\ndis.sys'],
+    relatedNodeIds: ['net-tcpip', 'drivers-hal', 'hardware-layer'],
+    networkLinks: [
+      {
+        technology: 'Npcap Capture',
+        label: { en: 'Open Packet Analyzer', ru: 'Открыть анализатор пакетов' },
+        target: 'traffic-lab:packets'
+      }
+    ],
+    practiceCommands: [
+      {
+        id: 'net-nic-stats',
+        title: { en: 'Inspect NIC packet counters & errors', ru: 'Счётчики пакетов и ошибок NIC' },
+        command: 'Get-NetAdapterStatistics | Select-Object Name, ReceivedBytes, SentBytes, ReceivedDiscardedPackets, OutboundDiscardedPackets',
+        shell: 'powershell',
+        explanation: {
+          en: 'Shows real hardware/driver-level packet counters and discards per network adapter.',
+          ru: 'Показывает реальные счётчики байтов и отброшенных пакетов на уровне сетевого адаптера.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'Rising Discards/Errors, duplex mismatches, or buggy checksum offloading happen at the NDIS/miniport boundary.',
+      ru: 'Рост ошибок/отбросов (Discards), проблемы дуплекса и сбои аппаратного offloading возникают на уровне NDIS и драйвера NIC.'
+    },
+    enterpriseContext: {
+      en: 'Explains how packet capture tools (Npcap/Wireshark) tap traffic without replacing the vendor NIC driver.',
+      ru: 'Объясняет, как анализаторы трафика (Npcap/Wireshark) перехватывают пакеты, не заменяя драйвер сетевой карты.'
+    }
+  },
+
+  // =========================================================================
+  // LEVEL 2 DRILL-DOWN: NT EXECUTIVE (`parentId: 'nt-executive'`)
+  // =========================================================================
+  {
+    id: 'exec-proc',
+    view: 'architecture',
+    layer: 'kernel-mode',
+    parentId: 'nt-executive',
+    badge: 'Executive',
+    title: { en: 'Process & Thread Manager', ru: 'Диспетчер процессов и потоков' },
+    shortSubtitle: {
+      en: 'EPROCESS/ETHREAD objects, CPU scheduling, priorities & handles',
+      ru: 'Объекты процессов и потоков, планировщик CPU, приоритеты и дескрипторы'
+    },
+    purpose: {
+      en: 'Creates and terminates processes/threads while the Kernel dispatcher schedules threads across CPU cores.',
+      ru: 'Создаёт и завершает процессы и потоки, а планировщик ядра распределяет их выполнение по ядрам процессора.'
+    },
+    architecturalPosition: {
+      en: 'Core manager inside ntoskrnl.exe working tightly with Memory Manager and Object Manager.',
+      ru: 'Базовый менеджер внутри ntoskrnl.exe, тесно связанный с диспетчером памяти и объектов.'
+    },
+    components: ['Process Manager', 'Kernel Thread Scheduler', 'Handle Table'],
+    fileLocations: ['C:\\Windows\\System32\\ntoskrnl.exe'],
+    relatedNodeIds: ['exec-mem', 'user-apps', 'system-processes'],
+    practiceCommands: [
+      {
+        id: 'exec-proc-threads',
+        title: { en: 'Top processes by thread & handle count', ru: 'Топ процессов по числу потоков и дескрипторов' },
+        command: 'Get-Process | Sort-Object Handles -Descending | Select-Object -First 10 Name, Id, Handles, @{N="Threads";E={$_.Threads.Count}}',
+        shell: 'powershell',
+        explanation: {
+          en: 'Inspects which running processes hold the most kernel handles and threads.',
+          ru: 'Показывает процессы с наибольшим числом открытых дескрипторов ядра и потоков.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'Runaway thread loops peg CPU cores; handle leaks slowly degrade system responsiveness.',
+      ru: 'Зациклившиеся потоки нагружают ядра CPU, а утечки дескрипторов постепенно снижают стабильность системы.'
+    },
+    enterpriseContext: {
+      en: 'Key concept when diagnosing high-CPU IIS/SQL/Java services using Task Manager, Resource Monitor, or Process Explorer.',
+      ru: 'Ключевая основа для анализа высокой загрузки CPU службами и приложениями через Process Explorer и Resource Monitor.'
+    }
+  },
+  {
+    id: 'exec-mem',
+    view: 'architecture',
+    layer: 'kernel-mode',
+    parentId: 'nt-executive',
+    badge: 'Executive',
+    title: { en: 'Memory Manager', ru: 'Диспетчер памяти (Memory Manager)' },
+    shortSubtitle: {
+      en: 'Virtual memory, Working Set, Commit Charge, Paging & pagefile.sys',
+      ru: 'Виртуальная память, Working Set, Commit Charge, подкачка и pagefile.sys'
+    },
+    purpose: {
+      en: 'Gives every process a private virtual address space, maps pages to physical RAM, and backs committed memory with pagefile.sys.',
+      ru: 'Выделяет каждому процессу изолированное виртуальное адресное пространство, отображает страницы на RAM и управляет файлом подкачки.'
+    },
+    architecturalPosition: {
+      en: 'Kernel-Mode manager inside ntoskrnl.exe collaborating with the CPU MMU and Cache Manager.',
+      ru: 'Менеджер ядра в ntoskrnl.exe, работающий совместно с MMU процессора и Cache Manager.'
+    },
+    components: ['Virtual Memory Manager', 'Working Set', 'Commit Charge', 'Standby List', 'pagefile.sys'],
+    fileLocations: ['C:\\Windows\\System32\\ntoskrnl.exe', 'C:\\pagefile.sys'],
+    relatedNodeIds: ['exec-proc', 'exec-io', 'fs-pagefile'],
+    practiceCommands: [
+      {
+        id: 'exec-mem-pagefile',
+        title: { en: 'Inspect Pagefile usage via CIM', ru: 'Состояние файла подкачки (CIM)' },
+        command: 'Get-CimInstance Win32_PageFileUsage | Select-Object Name, AllocatedBaseSize, CurrentUsage, PeakUsage',
+        shell: 'powershell',
+        explanation: {
+          en: 'Reports allocated size and live usage (MB) of Windows pagefile.sys.',
+          ru: 'Показывает выделенный размер и текущее использование файла подкачки (в МБ).'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'High Commit approaching Commit Limit causes allocation failures even if Standby RAM still looks available.',
+      ru: 'Приближение Commit Charge к лимиту вызывает ошибки выделения памяти, даже если в системе ещё видна Standby-память.'
+    },
+    enterpriseContext: {
+      en: 'Understanding Working Set vs Private Bytes vs Commit prevents false alarms during server memory audits.',
+      ru: 'Различение Working Set, Private Bytes и Commit позволяет точно отличать реальные утечки памяти от нормального кэширования.'
+    }
+  },
+  {
+    id: 'exec-io',
+    view: 'architecture',
+    layer: 'kernel-mode',
+    parentId: 'nt-executive',
+    badge: 'Executive',
+    title: { en: 'I/O Manager & File Systems', ru: 'Диспетчер ввода-вывода (I/O) и NTFS' },
+    shortSubtitle: {
+      en: 'I/O Request Packets (IRP), File System drivers (ntfs.sys), Storage stack',
+      ru: 'Пакеты запросов ввода-вывода (IRP), драйвер ntfs.sys, стек хранения'
+    },
+    purpose: {
+      en: 'Routes file, disk, and device read/write operations uniformly through layered drivers using I/O Request Packets (IRPs).',
+      ru: 'Маршрутизирует операции чтения/записи файлов и устройств через стек драйверов с помощью пакетов IRP.'
+    },
+    architecturalPosition: {
+      en: 'Core Kernel-Mode I/O coordinator connecting user file APIs to ntfs.sys, filter drivers, and disk drivers.',
+      ru: 'Ядерный координатор ввода-вывода, связывающий файловые API с ntfs.sys, фильтр-драйверами и драйверами дисков.'
+    },
+    components: ['I/O Manager', 'IRP (I/O Request Packet)', 'ntfs.sys', 'Filter Manager (fltmgr.sys)'],
+    fileLocations: ['C:\\Windows\\System32\\drivers\\ntfs.sys', 'C:\\Windows\\System32\\drivers\\fltmgr.sys'],
+    relatedNodeIds: ['exec-mem', 'drivers-hal', 'phys-volume'],
+    practiceCommands: [
+      {
+        id: 'exec-io-volumes',
+        title: { en: 'Inspect mounted NTFS/FAT volumes', ru: 'Смонтированные тома и файловые системы' },
+        command: 'Get-Volume | Where-Object {$_.DriveLetter} | Select-Object DriveLetter, FileSystemLabel, FileSystem, HealthStatus, @{N="FreeGB";E={[math]::Round($_.SizeRemaining/1GB,1)}}, @{N="TotalGB";E={[math]::Round($_.Size/1GB,1)}}',
+        shell: 'powershell',
+        explanation: {
+          en: 'Lists logical volumes with drive letters, file system type, health status, and free space.',
+          ru: 'Показывает логические тома, буквы дисков, тип файловой системы, статус здоровья и свободное место.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'Antivirus minifilters (fltmgr.sys) or failing storage queues frequently cause high disk latency even on fast SSDs.',
+      ru: 'Минифильтры антивирусов (fltmgr.sys) или сбои накопителей часто вызывают высокую задержку диска даже на быстрых SSD.'
+    },
+    enterpriseContext: {
+      en: 'Explains how Process Monitor captures file activity and how storage/antivirus filters impact enterprise file servers.',
+      ru: 'Объясняет принцип работы Process Monitor и влияние фильтр-драйверов безопасности на производительность файловых серверов.'
+    }
+  },
+  {
+    id: 'exec-cfg',
+    view: 'architecture',
+    layer: 'kernel-mode',
+    parentId: 'nt-executive',
+    badge: 'Registry',
+    title: { en: 'Configuration Manager (Registry)', ru: 'Диспетчер конфигурации (Реестр)' },
+    shortSubtitle: {
+      en: 'Hierarchical OS & app settings stored in binary Registry Hives',
+      ru: 'Иерархическая база настроек ОС и программ в бинарных кустах реестра'
+    },
+    purpose: {
+      en: 'Maintains system, hardware, service, policy, and user configuration in an atomic transactional hierarchy.',
+      ru: 'Хранит настройки ОС, оборудования, служб, политик и пользователей в транзакционной иерархической базе.'
+    },
+    architecturalPosition: {
+      en: 'Kernel-Mode manager inside ntoskrnl.exe mapping binary hive files on disk into HKLM and HKCU trees.',
+      ru: 'Менеджер ядра в ntoskrnl.exe, монтирующий бинарные файлы кустов на диске в ветки HKLM и HKCU.'
+    },
+    components: ['Configuration Manager', 'HKLM\\SYSTEM', 'HKLM\\SOFTWARE', 'HKCU (NTUSER.DAT)'],
+    fileLocations: ['C:\\Windows\\System32\\config\\SYSTEM', 'C:\\Windows\\System32\\config\\SOFTWARE', 'C:\\Users\\<User>\\NTUSER.DAT'],
+    relatedNodeIds: ['system-services', 'fs-config', 'fs-users'],
+    networkLinks: [
+      {
+        technology: 'Registry Quick-Jumps',
+        label: { en: 'Open Registry Jumps in Windows Tools', ru: 'Открыть переходы в реестр (Windows Tools)' },
+        target: 'windows-tools'
+      }
+    ],
+    practiceCommands: [
+      {
+        id: 'exec-cfg-os-key',
+        title: { en: 'Read Windows CurrentVersion registry key', ru: 'Чтение ветки CurrentVersion в реестре' },
+        command: 'Get-ItemProperty "HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion" | Select-Object ProductName, DisplayVersion, CurrentBuild, UBR',
+        shell: 'powershell',
+        explanation: {
+          en: 'Read-only inspection of the Windows version metadata stored in HKLM\\SOFTWARE.',
+          ru: 'Безопасное чтение метаданных версии Windows из ветки HKLM\\SOFTWARE.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'Stale service keys, broken Group Policy values, or corrupted user hives (NTUSER.DAT) cause profile and startup failures.',
+      ru: 'Ошибочные параметры служб, политики GPO или повреждение NTUSER.DAT вызывают сбои профилей и запуска компонентов.'
+    },
+    enterpriseContext: {
+      en: 'Group Policy (GPO) and MDM policies ultimately apply most Windows configurations by writing structured registry keys.',
+      ru: 'Групповые политики (GPO) и MDM применяют большинство настроек корпоративных ПК именно через ключи реестра.'
+    }
+  },
+
+  // =========================================================================
+  // PHYSICAL & STORAGE VIEW (Section 6.1)
+  // =========================================================================
+  {
+    id: 'phys-firmware',
+    view: 'physical',
+    layer: 'hardware',
+    badge: 'Pre-OS',
+    title: { en: 'Motherboard & UEFI / BIOS', ru: 'Материнская плата и UEFI / BIOS' },
+    shortSubtitle: {
+      en: 'POST hardware initialization, ACPI tables, Secure Boot, UEFI Boot Manager',
+      ru: 'Инициализация POST, таблицы ACPI, Secure Boot, загрузка UEFI Boot Manager'
+    },
+    purpose: {
+      en: 'Initializes CPU, RAM, and PCIe controllers on power-on, then hands off boot control to Windows Boot Manager on the EFI partition.',
+      ru: 'Инициализирует CPU, RAM и контроллеры при включении, затем передаёт управление загрузчику Windows на разделе EFI.'
+    },
+    architecturalPosition: {
+      en: 'Runs before Windows starts; exposes hardware layout via ACPI/SMBIOS to Windows HAL and drivers.',
+      ru: 'Работает до запуска Windows; передаёт карту оборудования через ACPI/SMBIOS слою HAL и драйверам.'
+    },
+    components: ['UEFI Firmware', 'Secure Boot', 'TPM 2.0', 'ACPI / SMBIOS Tables', 'PCIe Root Complex'],
+    fileLocations: ['Motherboard SPI Flash / UEFI NVRAM'],
+    relatedNodeIds: ['phys-disk', 'phys-partitions', 'hardware-layer'],
+    practiceCommands: [
+      {
+        id: 'phys-bios-info',
+        title: { en: 'Inspect BIOS/UEFI firmware info', ru: 'Информация о прошивке BIOS/UEFI' },
+        command: 'Get-CimInstance Win32_BIOS | Select-Object Manufacturer, SMBIOSBIOSVersion, ReleaseDate',
+        shell: 'powershell',
+        explanation: {
+          en: 'Reads motherboard firmware vendor, version, and release date.',
+          ru: 'Считывает производителя, версию и дату выпуска прошивки материнской платы.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'UEFI vs Legacy CSM mismatch, disabled AHCI/NVMe mode, or wrong boot order prevents Windows from locating bootmgfw.efi.',
+      ru: 'Несоответствие режима UEFI/Legacy CSM, смена режима контроллера или порядка загрузки не дают найти загрузчик Windows.'
+    },
+    enterpriseContext: {
+      en: 'UEFI + Secure Boot + TPM 2.0 are baseline requirements for BitLocker encryption and Windows 11 corporate deployments.',
+      ru: 'UEFI + Secure Boot + TPM 2.0 — базовые требования для BitLocker и развёртывания корпоративных станций Windows 11.'
+    }
+  },
+  {
+    id: 'phys-disk',
+    view: 'physical',
+    layer: 'storage-chain',
+    badge: 'Step 1 · Hardware',
+    title: { en: 'Physical Disk (SSD / HDD / NVMe)', ru: 'Физический диск (SSD / HDD / NVMe)' },
+    shortSubtitle: {
+      en: 'Raw block storage device (Disk 0, Disk 1) — no files or drive letters yet',
+      ru: 'Сырое блочное устройство (Диск 0, Диск 1) — ещё без файлов и букв дисков'
+    },
+    purpose: {
+      en: 'Represents the actual physical storage hardware exposed to Windows as numbered raw disks (Disk 0, Disk 1).',
+      ru: 'Представляет реальный физический накопитель, видимый системе как пронумерованное устройство (Disk 0, Disk 1).'
+    },
+    architecturalPosition: {
+      en: 'Step 1 of the Storage Hierarchy: Physical Disk → Partition Table (GPT/MBR) → Partition → Logical Volume → Drive Letter.',
+      ru: 'Шаг 1 цепочки хранения: Физический диск → Таблица разделов (GPT/MBR) → Раздел → Логический том → Буква диска.'
+    },
+    components: ['NVMe / SATA / SAS Drive', 'Storage Controller Driver (stornvme.sys / storahci.sys)', 'disk.sys'],
+    fileLocations: ['\\\\.\\PhysicalDrive0', 'C:\\Windows\\System32\\drivers\\disk.sys'],
+    relatedNodeIds: ['phys-gpt-mbr', 'phys-firmware', 'drivers-hal'],
+    practiceCommands: [
+      {
+        id: 'phys-get-disk',
+        title: { en: 'List physical disks & partition style', ru: 'Список физических дисков и тип разметки' },
+        command: 'Get-Disk | Select-Object Number, FriendlyName, PartitionStyle, OperationalStatus, @{N="SizeGB";E={[math]::Round($_.Size/1GB,1)}}',
+        shell: 'powershell',
+        explanation: {
+          en: 'Lists every physical disk attached to this PC with its GPT/MBR style and total capacity.',
+          ru: 'Показывает все физические диски на этом ПК, их стиль разметки (GPT/MBR) и полный объём.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'A physical disk can be healthy while a partition is corrupted — or vice versa (SMART/controller errors affect all partitions on the disk).',
+      ru: 'Физический диск может быть исправен при сбое раздела — и наоборот: сбой контроллера или SMART затрагивает все разделы диска.'
+    },
+    enterpriseContext: {
+      en: 'On servers (RAID/SAN), a single Windows "Physical Disk" may actually be a virtual disk presented by a hardware RAID controller.',
+      ru: 'На серверах с RAID/SAN один «физический диск» в Windows часто является виртуальным LUN от аппаратного RAID-контроллера.'
+    }
+  },
+  {
+    id: 'phys-gpt-mbr',
+    view: 'physical',
+    layer: 'storage-chain',
+    badge: 'Step 2 · Layout',
+    title: { en: 'Partition Table (GPT vs MBR)', ru: 'Таблица разделов (GPT и MBR)' },
+    shortSubtitle: {
+      en: 'Defines how raw disk sectors are divided into distinct partitions',
+      ru: 'Определяет, как сырые секторы диска разбиты на отдельные разделы'
+    },
+    purpose: {
+      en: 'Stores the map of where each partition starts and ends on the physical disk. Modern Windows uses GPT (GUID Partition Table).',
+      ru: 'Хранит карту границ каждого раздела на физическом диске. Современная Windows использует GPT (GUID Partition Table).'
+    },
+    architecturalPosition: {
+      en: 'Step 2 of Storage Hierarchy: sits at the beginning (and backup at the end for GPT) of the physical disk.',
+      ru: 'Шаг 2 цепочки хранения: располагается в начале диска (а для GPT ещё и с резервной копией в конце диска).'
+    },
+    components: ['GPT (UEFI, >2 TB, up to 128 partitions, redundant header)', 'MBR (Legacy BIOS, 2 TB limit, 4 primary partitions)'],
+    fileLocations: ['LBA 0 (Protective MBR)', 'LBA 1–33 (Primary GPT Header & Entries)'],
+    relatedNodeIds: ['phys-disk', 'phys-partitions'],
+    practiceCommands: [
+      {
+        id: 'phys-part-style',
+        title: { en: 'Verify GPT vs MBR per disk', ru: 'Проверить GPT или MBR на дисках' },
+        command: 'Get-Disk | Format-Table Number, FriendlyName, PartitionStyle, NumberOfPartitions -AutoSize',
+        shell: 'powershell',
+        explanation: {
+          en: 'Shows whether each physical disk uses modern GPT or legacy MBR.',
+          ru: 'Показывает, использует ли каждый диск современную разметку GPT или устаревшую MBR.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'Windows 11 upgrades and UEFI Secure Boot require GPT; mbr2gpt exists specifically for legacy migrations.',
+      ru: 'Для UEFI Secure Boot и Windows 11 требуется разметка GPT; несовпадение стиля разметки блокирует загрузку.'
+    },
+    enterpriseContext: {
+      en: 'Standardizing on UEFI + GPT simplifies imaging, disks larger than 2 TB, and automated BitLocker provisioning.',
+      ru: 'Стандартизация на UEFI + GPT упрощает работу с дисками свыше 2 ТБ, образами систем и развёртыванием BitLocker.'
+    }
+  },
+  {
+    id: 'phys-partitions',
+    view: 'physical',
+    layer: 'storage-chain',
+    badge: 'Step 3 · Slices',
+    title: { en: 'Partitions (EFI, MSR, Primary, Recovery)', ru: 'Разделы (EFI, MSR, Основной, Recovery)' },
+    shortSubtitle: {
+      en: 'Contiguous disk regions — EFI System (FAT32), Windows OS, and WinRE',
+      ru: 'Непрерывные области диска — системный EFI (FAT32), основной Windows и WinRE'
+    },
+    purpose: {
+      en: 'Separates boot firmware files (EFI System Partition), OS data (Primary), and recovery environment (WinRE) on the same disk.',
+      ru: 'Изолирует файлы загрузчика (EFI System Partition), основную ОС и среду восстановления (WinRE) на одном диске.'
+    },
+    architecturalPosition: {
+      en: 'Step 3 of Storage Hierarchy: partitions are slices of a disk; system partitions (EFI/Recovery) intentionally have NO drive letter.',
+      ru: 'Шаг 3 цепочки хранения: разделы — это «нарезка» диска; служебные разделы (EFI, MSR, Recovery) намеренно не имеют буквы диска.'
+    },
+    components: ['EFI System Partition (ESP, FAT32, bootmgfw.efi + BCD)', 'MSR (Microsoft Reserved)', 'Basic Data Partition (OS)', 'WinRE Recovery Partition'],
+    fileLocations: ['EFI\\Microsoft\\Boot\\bootmgfw.efi', 'EFI\\Microsoft\\Boot\\BCD'],
+    relatedNodeIds: ['phys-gpt-mbr', 'phys-volume', 'phys-firmware'],
+    practiceCommands: [
+      {
+        id: 'phys-list-partitions',
+        title: { en: 'List partitions across all disks', ru: 'Показать разделы на всех дисках' },
+        command: 'Get-Partition | Select-Object DiskNumber, PartitionNumber, DriveLetter, Type, @{N="SizeGB";E={[math]::Round($_.Size/1GB,2)}} | Format-Table -AutoSize',
+        shell: 'powershell',
+        explanation: {
+          en: 'Shows all partitions including hidden EFI System, Reserved, and Recovery partitions without drive letters.',
+          ru: 'Показывает все разделы, включая скрытые EFI System, Reserved и Recovery без буквы диска.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'Accidentally deleting the 100 MB EFI partition makes Windows unbootable even though all files on C:\\ are intact.',
+      ru: 'Удаление 100-мегабайтного раздела EFI делает Windows незагружаемой, даже если сам раздел C:\\ полностью цел.'
+    },
+    enterpriseContext: {
+      en: 'Explains why Windows Update sometimes fails to patch WinRE when the Recovery partition is too small.',
+      ru: 'Объясняет частые ошибки Windows Update при обновлении среды WinRE из-за нехватки места на разделе восстановления.'
+    }
+  },
+  {
+    id: 'phys-volume',
+    view: 'physical',
+    layer: 'storage-chain',
+    badge: 'Step 4 · File System',
+    title: { en: 'Logical Volume & File System (NTFS)', ru: 'Логический том и файловая система (NTFS)' },
+    shortSubtitle: {
+      en: 'Formatted storage container with NTFS metadata, MFT, permissions & journaling',
+      ru: 'Отформатированный том с файловой системой NTFS, таблицей MFT, правами ACL и журналом'
+    },
+    purpose: {
+      en: 'Organizes raw sectors into files, directories, NTFS security descriptors (ACL), compression, and crash-resilient journaling.',
+      ru: 'Превращает сырые секторы в файлы, папки, права доступа NTFS (ACL), символьные ссылки и журналируемую структуру.'
+    },
+    architecturalPosition: {
+      en: 'Step 4 of Storage Hierarchy: a Volume is created inside a partition (or across disks) and formatted with NTFS, FAT32, or ReFS.',
+      ru: 'Шаг 4 цепочки хранения: том создаётся внутри раздела и форматируется в NTFS, FAT32 или ReFS.'
+    },
+    components: ['Volume Manager (volmgr.sys)', 'NTFS (ntfs.sys)', 'MFT (Master File Table)', 'USN Journal'],
+    fileLocations: ['\\\\?\\Volume{GUID}\\', 'C:\\Windows\\System32\\drivers\\ntfs.sys'],
+    relatedNodeIds: ['phys-partitions', 'phys-drive-letter', 'exec-io'],
+    practiceCommands: [
+      {
+        id: 'phys-volumes',
+        title: { en: 'List all volumes including hidden ones', ru: 'Все тома, включая скрытые (без буквы)' },
+        command: 'Get-Volume | Select-Object DriveLetter, FileSystemLabel, FileSystem, DriveType, HealthStatus, @{N="SizeGB";E={[math]::Round($_.Size/1GB,2)}} | Format-Table -AutoSize',
+        shell: 'powershell',
+        explanation: {
+          en: 'Demonstrates that volumes exist independently of drive letters (e.g. FAT32 EFI volume has no letter).',
+          ru: 'Наглядно показывает, что тома существуют независимо от букв дисков (например, системный том FAT32 без буквы).'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'NTFS dirty flags, chkdsk events, or BitLocker lock states operate at the Volume level, not the physical disk level.',
+      ru: 'Флаг повреждения NTFS, проверки chkdsk и шифрование BitLocker работают именно на уровне логического тома.'
+    },
+    enterpriseContext: {
+      en: 'Volume Shadow Copy (VSS), NTFS quotas, and ReFS integrity streams are all volume-level capabilities.',
+      ru: 'Теневые копии (VSS), квоты NTFS и резервное копирование работают именно на уровне логических томов.'
+    }
+  },
+  {
+    id: 'phys-drive-letter',
+    view: 'physical',
+    layer: 'storage-chain',
+    badge: 'Step 5 · Mount Point',
+    title: { en: 'Drive Letter / Mount Point (C:\\)', ru: 'Буква диска / Точка монтирования (C:\\)' },
+    shortSubtitle: {
+      en: 'User-friendly symbolic link mapped by Mount Manager to a Volume GUID',
+      ru: 'Удобная символьная ссылка от Mount Manager на конкретный Volume GUID'
+    },
+    purpose: {
+      en: 'Provides a convenient path (like C:\\ or D:\\, or an empty NTFS folder mount) pointing to an underlying Logical Volume.',
+      ru: 'Даёт пользователю и программам удобное имя пути (C:\\, D:\\ или папку монтирования), указывающее на логический том.'
+    },
+    architecturalPosition: {
+      en: 'Step 5 of Storage Hierarchy: simply a label/mount point — changing a drive letter does NOT format or move data on the volume.',
+      ru: 'Шаг 5 цепочки хранения: это всего лишь метка/точка монтирования — смена буквы не стирает и не перемещает данные тома.'
+    },
+    components: ['Mount Manager (mountmgr.sys)', 'HKLM\\SYSTEM\\MountedDevices', 'Drive Letters (A–Z) & Folder Mounts'],
+    fileLocations: ['HKLM\\SYSTEM\\MountedDevices'],
+    relatedNodeIds: ['phys-volume', 'fs-windows'],
+    practiceCommands: [
+      {
+        id: 'phys-mountvol-ps',
+        title: { en: 'Map Drive Letters to Volume GUIDs', ru: 'Связь букв дисков с Volume GUID' },
+        command: 'Get-CimInstance Win32_Volume | Select-Object DriveLetter, Label, FileSystem, DeviceID | Format-Table -AutoSize',
+        shell: 'powershell',
+        explanation: {
+          en: 'Reveals the real internal Volume GUID (\\\\?\\Volume{...}\\) behind each familiar drive letter.',
+          ru: 'Показывает настоящий внутренний Volume GUID (\\\\?\\Volume{...}\\), скрытый за привычной буквой диска.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'USB drive letter conflicts or missing letters in Disk Management are purely Mount Manager mapping issues.',
+      ru: 'Конфликты букв съёмных дисков или «пропавший» диск без буквы — это задача сопоставления в Mount Manager.'
+    },
+    enterpriseContext: {
+      en: 'On large Windows Servers with >26 storage LUNs, admins mount volumes directly into NTFS folders instead of drive letters.',
+      ru: 'На серверах с большим числом томов (>26) администраторы монтируют тома напрямую в папки NTFS вместо букв дисков.'
+    }
+  },
+
+  // =========================================================================
+  // FILE SYSTEM VIEW (Section 6.2)
+  // =========================================================================
+  {
+    id: 'fs-windows',
+    view: 'filesystem',
+    layer: 'filesystem',
+    badge: 'C:\\Windows',
+    title: { en: 'C:\\Windows (OS Root)', ru: 'C:\\Windows (Корень ОС)' },
+    shortSubtitle: {
+      en: 'Root directory of the Windows operating system installation',
+      ru: 'Корневой каталог установленной операционной системы Windows'
+    },
+    purpose: {
+      en: 'Houses core OS binaries, drivers, servicing store, fonts, logs, and configuration subdirectories.',
+      ru: 'Содержит исполняемые файлы ОС, драйверы, хранилище компонентов, журналы и системные подкаталоги.'
+    },
+    architecturalPosition: {
+      en: 'Top-level OS folder on the system volume. No single folder equals a subsystem — subsystems span System32, drivers, config, and Registry.',
+      ru: 'Корневая папка ОС. Важно: ни одна функциональная подсистема не живёт в одной папке — её части распределены по System32, drivers, config и реестру.'
+    },
+    components: ['explorer.exe', 'System32', 'SysWOW64', 'WinSxS', 'Logs', 'SoftwareDistribution'],
+    fileLocations: ['C:\\Windows'],
+    mappedSubsystems: ['User Environment', 'Windows NT Kernel', 'Windows Update', 'Event Logging'],
+    relatedNodeIds: ['fs-system32', 'fs-drivers', 'fs-config', 'fs-winsxs'],
+    practiceCommands: [
+      {
+        id: 'fs-win-dirs',
+        title: { en: 'Inspect top-level folders in C:\\Windows', ru: 'Основные папки внутри C:\\Windows' },
+        command: 'Get-ChildItem C:\\Windows -Directory | Select-Object -First 20 Name, LastWriteTime',
+        shell: 'powershell',
+        explanation: {
+          en: 'Lists core subdirectories inside the Windows installation folder.',
+          ru: 'Выводит ключевые подкаталоги внутри папки установки Windows.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'Never manually delete files inside C:\\Windows; use built-in tools (DISM, SFC, Disk Cleanup) to repair or reclaim space.',
+      ru: 'Никогда не удаляйте файлы вручную из C:\\Windows — используйте штатные DISM, SFC и очистку обновлений.'
+    },
+    enterpriseContext: {
+      en: 'Protected by TrustedInstaller ACLs so even local administrators cannot casually overwrite OS binaries.',
+      ru: 'Защищён правами TrustedInstaller, чтобы даже локальный администратор случайно не повредил бинарники ОС.'
+    }
+  },
+  {
+    id: 'fs-system32',
+    view: 'filesystem',
+    layer: 'filesystem',
+    badge: '64-bit Core',
+    title: { en: 'System32', ru: 'C:\\Windows\\System32' },
+    shortSubtitle: {
+      en: 'Native 64-bit OS kernel, DLLs, system processes, MMC consoles & CLI tools',
+      ru: 'Нативные 64-битные ядро, DLL, системные процессы, оснастки MMC и утилиты'
+    },
+    purpose: {
+      en: 'Stores the primary 64-bit executables and libraries that power User Mode and Kernel Mode on 64-bit Windows.',
+      ru: 'Хранит основные 64-битные исполняемые файлы и библиотеки User Mode и Kernel Mode в 64-битной Windows.'
+    },
+    architecturalPosition: {
+      en: 'Historical naming paradox: on 64-bit Windows, System32 holds 64-bit binaries, while SysWOW64 holds 32-bit compatibility binaries.',
+      ru: 'Историческая особенность: в 64-битной Windows именно System32 хранит 64-битные файлы, а SysWOW64 — 32-битные.'
+    },
+    components: ['ntoskrnl.exe', 'ntdll.dll', 'kernel32.dll', 'lsass.exe', 'svchost.exe', 'cmd.exe', 'mmc.exe'],
+    fileLocations: ['C:\\Windows\\System32'],
+    mappedSubsystems: ['Kernel', 'Windows API', 'System Services', 'Security', 'Networking'],
+    relatedNodeIds: ['fs-drivers', 'fs-config', 'fs-syswow64', 'win-api'],
+    practiceCommands: [
+      {
+        id: 'fs-sys32-core',
+        title: { en: 'Verify core System32 binaries', ru: 'Проверка ключевых бинарников в System32' },
+        command: 'Get-Item C:\\Windows\\System32\\ntoskrnl.exe, C:\\Windows\\System32\\svchost.exe, C:\\Windows\\System32\\lsass.exe | Select-Object Name, Length, LastWriteTime',
+        shell: 'powershell',
+        explanation: {
+          en: 'Checks presence and timestamps of fundamental Windows binaries inside System32.',
+          ru: 'Проверяет наличие и даты изменения ключевых системных файлов в System32.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'Corrupted System32 binaries are verified and repaired using `sfc /scannow` backed by the WinSxS Component Store.',
+      ru: 'Повреждённые файлы System32 проверяются и восстанавливаются командой `sfc /scannow` из хранилища WinSxS.'
+    },
+    enterpriseContext: {
+      en: 'Security baselines monitor unexpected executable creation inside System32 and verify Microsoft digital signatures.',
+      ru: 'Системы безопасности отслеживают появление сторонних файлов в System32 и проверяют цифровые подписи Microsoft.'
+    }
+  },
+  {
+    id: 'fs-drivers',
+    view: 'filesystem',
+    layer: 'filesystem',
+    badge: 'Kernel .sys',
+    title: { en: 'System32\\drivers', ru: 'System32\\drivers (Драйверы ядра)' },
+    shortSubtitle: {
+      en: 'Kernel-mode drivers (.sys) + etc\\hosts networking config',
+      ru: 'Драйверы режима ядра (.sys) + сетевые файлы etc\\hosts'
+    },
+    purpose: {
+      en: 'Contains kernel-mode `.sys` drivers (networking, file systems, storage, security filters) plus the classic `etc\\hosts` file.',
+      ru: 'Содержит драйверы режима ядра `.sys` (сеть, файловые системы, диски, фильтры безопасности) и файл `etc\\hosts`.'
+    },
+    architecturalPosition: {
+      en: 'On-disk home of Kernel Mode drivers loaded into Ring 0 during boot and device initialization.',
+      ru: 'Файловое хранилище драйверов Kernel Mode, загружаемых в Ring 0 при старте ОС и инициализации устройств.'
+    },
+    components: ['tcpip.sys', 'afd.sys', 'ndis.sys', 'ntfs.sys', 'fwpkclnt.sys', 'etc\\hosts'],
+    fileLocations: ['C:\\Windows\\System32\\drivers', 'C:\\Windows\\System32\\drivers\\etc\\hosts'],
+    mappedSubsystems: ['Device Drivers & HAL', 'Networking', 'Storage & File Systems', 'Windows Firewall'],
+    relatedNodeIds: ['drivers-hal', 'networking-stack', 'fs-system32'],
+    practiceCommands: [
+      {
+        id: 'fs-drivers-net',
+        title: { en: 'Inspect core networking drivers on disk', ru: 'Сетевые драйверы на диске' },
+        command: 'Get-Item C:\\Windows\\System32\\drivers\\tcpip.sys, C:\\Windows\\System32\\drivers\\afd.sys, C:\\Windows\\System32\\drivers\\ndis.sys | Select-Object Name, @{N="KB";E={[math]::Round($_.Length/1KB,1)}}, LastWriteTime',
+        shell: 'powershell',
+        explanation: {
+          en: 'Inspects the real on-disk kernel networking drivers inside System32\\drivers.',
+          ru: 'Показывает реальные файлы сетевых драйверов ядра в каталоге System32\\drivers.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'Checking `drivers\\etc\\hosts` is a classic step when a specific domain resolves to an unexpected IP address.',
+      ru: 'Проверка `drivers\\etc\\hosts` — обязательный шаг, если конкретный домен открывается на неожиданный IP-адрес.'
+    },
+    enterpriseContext: {
+      en: 'Driver integrity (HVCI / Code Integrity) ensures only signed `.sys` modules can load from this folder into Ring 0.',
+      ru: 'Контроль целостности кода (HVCI) гарантирует, что из этой папки в ядро загружаются только подписанные драйверы.'
+    }
+  },
+  {
+    id: 'fs-config',
+    view: 'filesystem',
+    layer: 'filesystem',
+    badge: 'Registry Hives',
+    title: { en: 'System32\\config', ru: 'System32\\config (Кусты реестра)' },
+    shortSubtitle: {
+      en: 'Binary system Registry Hives: SYSTEM, SOFTWARE, SAM, SECURITY',
+      ru: 'Бинарные системные кусты реестра: SYSTEM, SOFTWARE, SAM, SECURITY'
+    },
+    purpose: {
+      en: 'Stores the physical binary files that back the HKEY_LOCAL_MACHINE (HKLM) Windows Registry.',
+      ru: 'Хранит физические бинарные файлы, из которых формируется системная ветка реестра HKEY_LOCAL_MACHINE (HKLM).'
+    },
+    architecturalPosition: {
+      en: 'Locked exclusively by the Kernel Configuration Manager while Windows is running.',
+      ru: 'Эксклюзивно заблокированы диспетчером конфигурации ядра во время работы Windows.'
+    },
+    components: ['SYSTEM', 'SOFTWARE', 'SAM', 'SECURITY', 'DEFAULT'],
+    fileLocations: ['C:\\Windows\\System32\\config'],
+    mappedSubsystems: ['Registry', 'System Services', 'Security Architecture'],
+    relatedNodeIds: ['exec-cfg', 'system-services', 'fs-system32'],
+    practiceCommands: [
+      {
+        id: 'fs-config-note',
+        title: { en: 'Inspect mounted Registry hive list', ru: 'Список смонтированных кустов реестра' },
+        command: 'Get-ItemProperty "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\hivelist" | Format-List',
+        shell: 'powershell',
+        explanation: {
+          en: 'Shows the exact mapping between logical Registry keys and their physical hive files on disk.',
+          ru: 'Показывает точное соответствие между логическими ветками реестра и их файлами на диске.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'Offline registry repair is performed from WinRE by loading these hive files when Windows cannot boot.',
+      ru: 'При невозможности загрузки Windows офлайн-ремонт реестра выполняется из WinRE путём подключения этих файлов.'
+    },
+    enterpriseContext: {
+      en: 'System State backups on Windows Server protect these hives alongside Active Directory and Boot files.',
+      ru: 'Резервное копирование System State на Windows Server обязательно включает эти кусты реестра.'
+    }
+  },
+  {
+    id: 'fs-syswow64',
+    view: 'filesystem',
+    layer: 'filesystem',
+    badge: '32-bit WOW64',
+    title: { en: 'SysWOW64', ru: 'C:\\Windows\\SysWOW64' },
+    shortSubtitle: {
+      en: '32-bit system DLLs & tools for Windows-on-Windows 64-bit compatibility',
+      ru: '32-битные системные DLL и утилиты для слоя совместимости WOW64'
+    },
+    purpose: {
+      en: 'Allows legacy 32-bit (x86) applications to run seamlessly on 64-bit Windows via transparent filesystem and registry redirection.',
+      ru: 'Позволяет 32-битным (x86) программам работать в 64-битной Windows за счёт прозрачного перенаправления файлов и реестра.'
+    },
+    architecturalPosition: {
+      en: '32-bit mirror of System32 managed by the WOW64 compatibility layer.',
+      ru: '32-битное зеркало System32, обслуживаемое слоем совместимости WOW64.'
+    },
+    components: ['WOW64 subsystem', '32-bit kernel32.dll / ntdll.dll', '32-bit cmd.exe / powershell.exe'],
+    fileLocations: ['C:\\Windows\\SysWOW64'],
+    mappedSubsystems: ['Application Lifecycle', 'Windows API'],
+    relatedNodeIds: ['fs-system32', 'fs-programfiles', 'win-api'],
+    practiceCommands: [
+      {
+        id: 'fs-wow64-check',
+        title: { en: 'Check OS vs Process architecture', ru: 'Проверка разрядности ОС и процесса' },
+        command: '[PSCustomObject]@{ Is64BitOS = [Environment]::Is64BitOperatingSystem; Is64BitProcess = [Environment]::Is64BitProcess }',
+        shell: 'powershell',
+        explanation: {
+          en: 'Confirms whether the current PowerShell host is running natively as 64-bit or under WOW64.',
+          ru: 'Подтверждает, запущена ли текущая консоль нативно в 64-бит или под слоем WOW64.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'A 32-bit script looking in System32 is silently redirected to SysWOW64 unless it uses the `Sysnative` alias.',
+      ru: '32-битный скрипт при обращении к System32 незаметно перенаправляется в SysWOW64 (если не использовать `Sysnative`).'
+    },
+    enterpriseContext: {
+      en: 'Frequently encountered in Application Support with 32-bit ODBC drivers, ERP clients, and legacy automation scripts.',
+      ru: 'Частая причина загадок в Application Support при работе с 32-битными ODBC-драйверами и старыми клиентами.'
+    }
+  },
+  {
+    id: 'fs-winsxs',
+    view: 'filesystem',
+    layer: 'filesystem',
+    badge: 'Servicing',
+    title: { en: 'WinSxS & Windows Update', ru: 'WinSxS, servicing и SoftwareDistribution' },
+    shortSubtitle: {
+      en: 'Component Store (hardlinks), CBS servicing logs, and downloaded updates',
+      ru: 'Хранилище компонентов (жёсткие ссылки), журналы CBS и кэш обновлений'
+    },
+    purpose: {
+      en: 'Maintains versioned OS components, powers Windows Update & feature installation, and enables SFC/DISM self-repair.',
+      ru: 'Хранит версии компонентов ОС, обслуживает Windows Update и установку ролей, обеспечивает самовосстановление SFC/DISM.'
+    },
+    architecturalPosition: {
+      en: 'Backbone of Windows Servicing; most files in System32 are NTFS hardlinks pointing into WinSxS (not duplicate disk usage).',
+      ru: 'Основа обслуживания Windows; большинство файлов в System32 — это жёсткие ссылки NTFS на WinSxS, а не дубликаты.'
+    },
+    components: ['WinSxS Component Store', 'CBS (Component-Based Servicing)', 'TrustedInstaller', 'SoftwareDistribution'],
+    fileLocations: ['C:\\Windows\\WinSxS', 'C:\\Windows\\servicing', 'C:\\Windows\\SoftwareDistribution'],
+    mappedSubsystems: ['Windows Update', 'Troubleshooting & Repair'],
+    relatedNodeIds: ['fs-system32', 'fs-windows'],
+    practiceCommands: [
+      {
+        id: 'fs-wu-svc',
+        title: { en: 'Check Windows Update & TrustedInstaller services', ru: 'Службы Windows Update и TrustedInstaller' },
+        command: 'Get-Service wuauserv,TrustedInstaller,BITS | Format-Table Name, Status, StartType -AutoSize',
+        shell: 'powershell',
+        explanation: {
+          en: 'Checks the services responsible for downloading and servicing Windows components.',
+          ru: 'Проверяет службы, отвечающие за загрузку и установку обновлений и компонентов Windows.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'Use `DISM /Online /Cleanup-Image /AnalyzeComponentStore` (admin) rather than trusting Explorer folder size on WinSxS.',
+      ru: 'Реальный размер WinSxS оценивают через DISM, а не через свойства папки в Проводнике (из-за жёстких ссылок).'
+    },
+    enterpriseContext: {
+      en: 'Core knowledge for WSUS/Intune patch management and recovering broken Windows Server updates.',
+      ru: 'База для сопровождения обновлений через WSUS/Intune и восстановления после сбоев патчей.'
+    }
+  },
+  {
+    id: 'fs-programfiles',
+    view: 'filesystem',
+    layer: 'filesystem',
+    badge: 'Apps',
+    title: { en: 'Program Files & ProgramData', ru: 'Program Files и ProgramData' },
+    shortSubtitle: {
+      en: 'Machine-wide installed binaries (read-only) + shared app data (ProgramData)',
+      ru: 'Установленные программы для всех пользователей + общие данные приложений'
+    },
+    purpose: {
+      en: 'Separates read-only machine-wide application binaries (`Program Files`) from shared mutable configuration/logs (`ProgramData`).',
+      ru: 'Разделяет неизменяемые бинарники программ (`Program Files`) и общие изменяемые данные/конфиги/логи (`ProgramData`).'
+    },
+    architecturalPosition: {
+      en: 'Standard Windows application layout enforced by UAC: regular users can read Program Files, while shared runtime data belongs in ProgramData.',
+      ru: 'Стандартная модель безопасности UAC: обычные пользователи только читают Program Files, а общие рабочие файлы хранятся в ProgramData.'
+    },
+    components: ['C:\\Program Files (64-bit)', 'C:\\Program Files (x86) (32-bit)', 'C:\\ProgramData (hidden shared data)'],
+    fileLocations: ['C:\\Program Files', 'C:\\Program Files (x86)', 'C:\\ProgramData'],
+    mappedSubsystems: ['Application Lifecycle', 'Security Architecture'],
+    relatedNodeIds: ['fs-users', 'user-apps', 'sec-uac-acl'],
+    practiceCommands: [
+      {
+        id: 'fs-progdata-sample',
+        title: { en: 'List top-level folders in ProgramData', ru: 'Папки приложений в ProgramData' },
+        command: 'Get-ChildItem C:\\ProgramData -Directory | Select-Object -First 15 Name, LastWriteTime',
+        shell: 'powershell',
+        explanation: {
+          en: 'Lists shared machine-wide application data folders inside hidden C:\\ProgramData.',
+          ru: 'Показывает общие каталоги данных приложений внутри скрытой папки C:\\ProgramData.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'Legacy apps that try to write config files into Program Files fail for non-admin users due to UAC/ACL protection.',
+      ru: 'Старые программы, пытающиеся писать настройки прямо в Program Files, падают у обычных пользователей из-за прав UAC/ACL.'
+    },
+    enterpriseContext: {
+      en: 'First place to check for machine-wide service configs, agent logs, and installed third-party agents (EDR, backup, monitoring).',
+      ru: 'Первое место поиска конфигов и логов корпоративных агентов (EDR, мониторинг, резервное копирование).'
+    }
+  },
+  {
+    id: 'fs-users',
+    view: 'filesystem',
+    layer: 'filesystem',
+    badge: 'Profiles',
+    title: { en: 'Users & AppData', ru: 'Users и AppData (Профили)' },
+    shortSubtitle: {
+      en: 'Per-user profiles, NTUSER.DAT registry hive, Roaming / Local / LocalLow',
+      ru: 'Профили пользователей, куст реестра NTUSER.DAT, Roaming / Local / LocalLow'
+    },
+    purpose: {
+      en: 'Isolates each user’s personal files, application settings, browser caches, and HKCU registry hive (`NTUSER.DAT`).',
+      ru: 'Изолирует личные файлы, настройки программ, кэши и пользовательский реестр HKCU (`NTUSER.DAT`) каждого пользователя.'
+    },
+    architecturalPosition: {
+      en: 'Per-user data tier mapped to `%USERPROFILE%`, `%APPDATA%` (Roaming), and `%LOCALAPPDATA%` (Local).',
+      ru: 'Пользовательский уровень данных: `%USERPROFILE%`, `%APPDATA%` (Roaming) и `%LOCALAPPDATA%` (Local).'
+    },
+    components: ['NTUSER.DAT (HKCU)', 'AppData\\Roaming (Mentorium SQLite lives here!)', 'AppData\\Local (caches, per-user installs)', 'AppData\\LocalLow'],
+    fileLocations: ['C:\\Users\\<User>', 'C:\\Users\\<User>\\AppData\\Roaming', 'C:\\Users\\<User>\\AppData\\Local'],
+    mappedSubsystems: ['User Environment', 'Registry', 'Application Lifecycle'],
+    relatedNodeIds: ['fs-programfiles', 'exec-cfg', 'user-apps'],
+    practiceCommands: [
+      {
+        id: 'fs-user-env',
+        title: { en: 'Inspect current user profile environment paths', ru: 'Пути текущего профиля пользователя' },
+        command: '[PSCustomObject]@{ Profile=$env:USERPROFILE; Roaming=$env:APPDATA; Local=$env:LOCALAPPDATA } | Format-List',
+        shell: 'powershell',
+        explanation: {
+          en: 'Displays the exact resolved user profile, Roaming, and Local AppData paths for the current session.',
+          ru: 'Показывает точные пути профиля, Roaming и Local AppData для текущей пользовательской сессии.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'Many per-user app glitches (corrupted cache, broken UI state) are isolated to AppData and do not affect other accounts on the same PC.',
+      ru: 'Большинство сбоев пользовательских программ (битый кэш, настройки) локализованы в AppData и не затрагивают других пользователей ПК.'
+    },
+    enterpriseContext: {
+      en: 'Roaming vs Local AppData directly determines what follows a user across VDI/RDS/domain workstations.',
+      ru: 'Разница между Roaming и Local AppData определяет, какие настройки переезжают за пользователем в доменной сети и RDS/VDI.'
+    }
+  },
+  {
+    id: 'fs-pagefile',
+    view: 'filesystem',
+    layer: 'filesystem',
+    badge: 'Virtual Mem',
+    title: { en: 'pagefile.sys & hiberfil.sys', ru: 'pagefile.sys и hiberfil.sys' },
+    shortSubtitle: {
+      en: 'Root-level hidden system files backing virtual memory and Fast Startup/Hibernation',
+      ru: 'Скрытые системные файлы в корне тома для виртуальной памяти и гибернации'
+    },
+    purpose: {
+      en: '`pagefile.sys` backs committed virtual memory and kernel crash dumps; `hiberfil.sys` stores RAM state for hibernation and Fast Startup.',
+      ru: '`pagefile.sys` обеспечивает резервирование виртуальной памяти и дампы BSOD; `hiberfil.sys` хранит снимок RAM для гибернации и быстрого запуска.'
+    },
+    architecturalPosition: {
+      en: 'Managed directly by Kernel Memory Manager and Power Manager at the root of the system volume.',
+      ru: 'Управляются напрямую диспетчером памяти и питания ядра в корне системного тома.'
+    },
+    components: ['pagefile.sys', 'swapfile.sys (UWP/Modern apps)', 'hiberfil.sys'],
+    fileLocations: ['C:\\pagefile.sys', 'C:\\swapfile.sys', 'C:\\hiberfil.sys'],
+    mappedSubsystems: ['Memory Management', 'Boot & Recovery'],
+    relatedNodeIds: ['exec-mem', 'phys-volume'],
+    practiceCommands: [
+      {
+        id: 'fs-pf-check',
+        title: { en: 'Check Pagefile settings via CIM', ru: 'Настройки файла подкачки (CIM)' },
+        command: 'Get-CimInstance Win32_PageFileSetting | Select-Object Name, InitialSize, MaximumSize; Get-CimInstance Win32_PageFileUsage | Select-Object Name, AllocatedBaseSize, CurrentUsage',
+        shell: 'powershell',
+        explanation: {
+          en: 'Inspects configured and live pagefile allocations without touching hidden files directly.',
+          ru: 'Показывает конфигурацию и текущее использование файла подкачки.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'Disabling pagefile.sys completely prevents kernel crash dump creation and can trigger out-of-commit errors under peak load.',
+      ru: 'Полное отключение pagefile.sys лишает систему возможности создавать дампы BSOD и вызывает ошибки нехватки Commit при пиковой нагрузке.'
+    },
+    enterpriseContext: {
+      en: 'Note: Fast Startup (hiberfil.sys) means "Shut down" does not fully restart the kernel — use "Restart" when troubleshooting drivers or updates.',
+      ru: 'Важно: из-за Fast Startup (hiberfil.sys) обычное «Завершение работы» не перезагружает ядро — для сброса драйверов используйте «Перезагрузка».'
+    }
+  }
+];
+
+export function getNodesForView(
+  view: WindowsExplorerViewMode,
+  parentId?: string
+): WindowsArchNode[] {
+  return WINDOWS_ARCH_NODES.filter((node) => {
+    if (node.view !== view) return false;
+    if (parentId) return node.parentId === parentId;
+    return !node.parentId;
+  });
+}
+
+export function findArchNodeById(id: string): WindowsArchNode | undefined {
+  return WINDOWS_ARCH_NODES.find((node) => node.id === id);
+}

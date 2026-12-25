@@ -32,6 +32,7 @@ import {
 import { APP_CONFIG } from '../../shared/appConfig';
 import type {
   AiChatMessage,
+  AiMentorContext,
   AiMentorSettingsView,
   AiTokenUsage,
   MentorChatSessionRecord,
@@ -47,6 +48,7 @@ import { AiMentorFloatingDock } from './AiMentorFloatingDock';
 export interface AiMentorWidgetProps {
   aiSettings: AiMentorSettingsView | null;
   activePage: string;
+  mentorContext?: AiMentorContext;
   resolvedTheme: ResolvedTheme;
   sidebarCollapsed: boolean;
   loupeActive: boolean;
@@ -68,6 +70,7 @@ function createSessionId(): string {
 export function AiMentorWidget({
   aiSettings,
   activePage,
+  mentorContext,
   resolvedTheme,
   sidebarCollapsed,
   loupeActive,
@@ -207,7 +210,8 @@ export function AiMentorWidget({
         const res = await api.sendAiChat({
           messages: payloadMessages,
           activePage,
-          language
+          language,
+          mentorContext
         });
 
         if (res.ok && res.reply) {
@@ -263,7 +267,7 @@ export function AiMentorWidget({
         setSending(false);
       }
     },
-    [activePage, aiSettings?.model, language, persistSession, t]
+    [activePage, aiSettings?.model, language, mentorContext, persistSession, t]
   );
 
   // Consume Visual Loupe capture directly inside the chat

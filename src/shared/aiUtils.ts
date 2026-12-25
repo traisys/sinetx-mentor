@@ -1,4 +1,5 @@
 import type {
+  AiMentorContext,
   AiModelInfo,
   AiProviderId,
   ParsedMessageSegment
@@ -67,6 +68,21 @@ const PAGE_LABELS: Record<string, { en: string; ru: string }> = {
   connections: { en: 'Connection Monitor (TCP/UDP sockets & PIDs)', ru: 'Монитор соединений (TCP/UDP и процессы)' },
   wireless: { en: 'Wireless Analyzer (Wi-Fi)', ru: 'Анализатор Wi-Fi' },
   topology: { en: 'Network Topology Map', ru: 'Топология сети' },
+  'studio-home': { en: 'Studio Home', ru: 'Главная студия Mentorium' },
+  'windows-explorer': { en: 'Windows Architecture Explorer', ru: 'Исследователь архитектуры Windows' },
+  'network-live:overview': { en: 'Network Live — Overview', ru: 'Сеть Live — Обзор' },
+  'network-live:connections': { en: 'Network Live — Connections', ru: 'Сеть Live — Соединения' },
+  'network-live:wireless': { en: 'Network Live — Wireless', ru: 'Сеть Live — Wi-Fi' },
+  'network-live:diagnostics': { en: 'Network Live — Diagnostics', ru: 'Сеть Live — Диагностика' },
+  'traffic-lab:packets': { en: 'Traffic & Protocols — Packet Analyzer', ru: 'Трафик — Анализатор пакетов' },
+  'traffic-lab:http': { en: 'Traffic & Protocols — HTTP & API', ru: 'Трафик — HTTP и API' },
+  'lan-security:scanner': { en: 'LAN & Security — Network Scanner', ru: 'LAN — Сканер сети' },
+  'lan-security:topology': { en: 'LAN & Security — Topology', ru: 'LAN — Топология' },
+  'lan-security:security': { en: 'LAN & Security — Security Audit', ru: 'LAN — Аудит безопасности' },
+  'knowledge-hub:wiki': { en: 'Knowledge Hub — Wiki & Notes', ru: 'Центр знаний — Вики и заметки' },
+  'knowledge-hub:commands': { en: 'Knowledge Hub — Command Library', ru: 'Центр знаний — Библиотека команд' },
+  'knowledge-hub:history': { en: 'Knowledge Hub — Chat History', ru: 'Центр знаний — История чатов' },
+  'knowledge-hub:profile': { en: 'Knowledge Hub — Learning Profile', ru: 'Центр знаний — Профиль обучения' },
   'http-analyzer': { en: 'HTTP & API Analyzer', ru: 'HTTP / API анализатор' },
   'security-reports': { en: 'Security Audit & Reports', ru: 'Безопасность и отчёты' },
   'network-diagnostics': { en: 'Network Diagnostics (Ping/Trace/DNS/ARP/Route)', ru: 'Сетевая диагностика (Ping/Trace/DNS/ARP/Route)' },
@@ -77,11 +93,57 @@ const PAGE_LABELS: Record<string, { en: string; ru: string }> = {
   settings: { en: 'Settings', ru: 'Настройки' }
 };
 
+export function formatMentorContextBlock(
+  ctx: AiMentorContext | undefined,
+  language: 'en' | 'ru'
+): string {
+  if (!ctx) return '';
+  const parts: string[] = [];
+  if (language === 'ru') {
+    parts.push('[ТЕКУЩИЙ КОНТЕКСТ ИССЛЕДОВАНИЯ В MENTORIUM]');
+    parts.push(`Домен: ${ctx.domain}`);
+    if (ctx.view) parts.push(`Представление: ${ctx.view}`);
+    if (ctx.level) parts.push(`Уровень детализации: Level ${ctx.level}`);
+    if (ctx.subsystemTitle) parts.push(`Подсистема: ${ctx.subsystemTitle}`);
+    if (ctx.componentTitle) parts.push(`Выбранный компонент: ${ctx.componentTitle}`);
+    if (ctx.componentSummary) parts.push(`Краткое описание: ${ctx.componentSummary}`);
+    if (ctx.relatedTechnologies && ctx.relatedTechnologies.length > 0) {
+      parts.push(`Связанные технологии: ${ctx.relatedTechnologies.join(', ')}`);
+    }
+    if (ctx.liveCheckOutput) {
+      parts.push(`Реальный вывод диагностики с ПК пользователя:\n${ctx.liveCheckOutput.slice(0, 2000)}`);
+    }
+    parts.push(
+      'ВАЖНО: Чётко различай типовую архитектуру Windows и реально обнаруженное состояние ПК пользователя. Никогда не выдумывай системные данные, если они не переданы в выводе диагностики.'
+    );
+    return parts.join('\n');
+  }
+
+  parts.push('[CURRENT EXPLORATION CONTEXT IN MENTORIUM]');
+  parts.push(`Domain: ${ctx.domain}`);
+  if (ctx.view) parts.push(`View: ${ctx.view}`);
+  if (ctx.level) parts.push(`Detail level: Level ${ctx.level}`);
+  if (ctx.subsystemTitle) parts.push(`Subsystem: ${ctx.subsystemTitle}`);
+  if (ctx.componentTitle) parts.push(`Selected component: ${ctx.componentTitle}`);
+  if (ctx.componentSummary) parts.push(`Summary: ${ctx.componentSummary}`);
+  if (ctx.relatedTechnologies && ctx.relatedTechnologies.length > 0) {
+    parts.push(`Related technologies: ${ctx.relatedTechnologies.join(', ')}`);
+  }
+  if (ctx.liveCheckOutput) {
+    parts.push(`Actual host diagnostic output:\n${ctx.liveCheckOutput.slice(0, 2000)}`);
+  }
+  parts.push(
+    'IMPORTANT: Clearly distinguish typical Windows architecture from actual observed host state. Never fabricate host configuration or diagnostic values not present in the provided output.'
+  );
+  return parts.join('\n');
+}
+
 export function buildMentorSystemPrompt(
   language: 'en' | 'ru',
   activePage?: string,
   customInstructions?: string,
-  knownTopics?: string[]
+  knownTopics?: string[],
+  mentorContext?: AiMentorContext
 ): string {
   const pageInfo = activePage && PAGE_LABELS[activePage] ? PAGE_LABELS[activePage] : null;
   const userCustom = (customInstructions ?? '').trim().slice(0, 2000);
@@ -89,6 +151,7 @@ export function buildMentorSystemPrompt(
     .map((t) => t.trim())
     .filter(Boolean)
     .slice(0, 25);
+  const contextBlock = formatMentorContextBlock(mentorContext, language);
 
   if (language === 'ru') {
     return [
@@ -106,6 +169,7 @@ export function buildMentorSystemPrompt(
       '- Если на скриншоте ошибка — назови вероятную причину и 1–2 конкретных шага диагностики.',
       'Никогда не предлагай разрушительные команды без явного предупреждения.',
       pageInfo ? `Текущая открытая вкладка пользователя в Mentorium: ${pageInfo.ru}.` : '',
+      contextBlock,
       topicsList.length > 0
         ? `Темы, которые пользователь уже разобрал и сохранил в свою Вики (можно опираться на них, не разжёвывая базовые азы заново): ${topicsList.join(', ')}.`
         : '',
@@ -130,6 +194,7 @@ export function buildMentorSystemPrompt(
     '- If the screenshot shows an error, state the most likely root cause and 1–2 concrete diagnostic steps.',
     'Never suggest destructive commands without an explicit warning.',
     pageInfo ? `The user is currently viewing the "${pageInfo.en}" workspace in Mentorium.` : '',
+    contextBlock,
     topicsList.length > 0
       ? `Topics the user has already studied and saved to their Wiki (you can build on these without re-explaining basics): ${topicsList.join(', ')}.`
       : '',

@@ -71,11 +71,24 @@ export function registerAiMentorIpcHandlers({
       }>;
       activePage?: string;
       language?: 'en' | 'ru';
+      mentorContext?: {
+        domain: 'windows' | 'network' | 'studio';
+        view?: string;
+        level?: number;
+        subsystemId?: string;
+        subsystemTitle?: string;
+        componentId?: string;
+        componentTitle?: string;
+        componentSummary?: string;
+        relatedTechnologies?: string[];
+        liveCheckOutput?: string;
+      };
     };
     return getAiEngine().chat({
       messages: Array.isArray(req.messages) ? req.messages : [],
       activePage: req.activePage,
-      language: req.language
+      language: req.language,
+      mentorContext: req.mentorContext
     });
   });
 

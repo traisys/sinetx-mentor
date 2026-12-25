@@ -5,6 +5,7 @@ export const EN_TRANSLATIONS = {
   'nav.group.explore': 'EXPLORE',
   'nav.group.liveLab': 'LIVE LAB',
   'nav.studioHome': 'Studio Home',
+  'nav.windowsExplorer': 'Windows Explorer',
   'nav.networkLive': 'Network Live',
   'nav.trafficLab': 'Traffic & Protocols',
   'nav.lanSecurity': 'LAN & Security',
@@ -42,9 +43,10 @@ export const EN_TRANSLATIONS = {
   'studioHome.action.askMentor': 'Ask AI Mentor',
   'studioHome.section.tracks': 'EXPLORATION TRACKS',
   'studioHome.track.windows.title': 'Windows Architecture & Internals',
-  'studioHome.track.windows.stageBadge': 'Explorer in Stage B',
+  'studioHome.track.windows.stageBadge': 'Interactive Maps',
   'studioHome.track.windows.desc':
     'Understand Windows as a connected architecture: User Mode, Kernel Mode, physical storage, system folders, and security subsystems like Windows Firewall (MpsSvc → BFE → WFP).',
+  'studioHome.track.windows.ctaExplorer': 'Open Windows Explorer',
   'studioHome.track.windows.ctaMentor': 'Start with AI Mentor',
   'studioHome.track.network.title': 'Network & Protocol Stack',
   'studioHome.track.network.liveBadge': 'Live Lab Ready',
@@ -76,6 +78,42 @@ export const EN_TRANSLATIONS = {
   'knowledgeHub.tab.commands': 'Command Library',
   'knowledgeHub.tab.history': 'Chat History',
   'knowledgeHub.tab.profile': 'Learning Profile',
+
+  // Windows Architecture Explorer
+  'winExplorer.title': 'Windows Architecture Explorer',
+  'winExplorer.subtitle':
+    'Interactive layered maps of Windows NT architecture, physical storage hierarchy, and system volume structure.',
+  'winExplorer.viewSwitcherAria': 'Windows Architecture view mode',
+  'winExplorer.view.architecture': 'Architecture',
+  'winExplorer.view.physical': 'Physical & Storage',
+  'winExplorer.view.filesystem': 'File System',
+  'winExplorer.breadcrumb.overview': 'Windows Overview',
+  'winExplorer.backToOverview': 'Back to Overview',
+  'winExplorer.drillDown': 'Explore Level 2',
+  'winExplorer.relatedBadge': 'Related',
+  'winExplorer.simplifiedModelNote':
+    'Conceptual layered model for engineering navigation. Click any block to inspect components, commands, and cross-links; click L2 on Executive, Security, or Networking to drill down.',
+  'winExplorer.physical.chainHint':
+    'Key distinction: Physical Disk ≠ Partition ≠ Logical Volume ≠ Drive Letter. Click each step in the chain below to see how Windows maps hardware to C:\\.',
+  'winExplorer.physical.storageChainTitle': 'STORAGE HIERARCHY CHAIN',
+  'winExplorer.filesystem.hint':
+    'A functional Windows subsystem rarely lives in a single folder — it spans executables in System32, kernel drivers, registry hives in System32\\config, and user/shared data.',
+  'winExplorer.ai.explainRole': 'Explain role',
+  'winExplorer.ai.networkLink': 'Link to networks',
+  'winExplorer.ai.troubleshoot': 'Troubleshooting',
+  'winExplorer.inspector.tabOverview': 'Architecture & Files',
+  'winExplorer.inspector.tabPractice': 'Practice & Diagnostics',
+  'winExplorer.section.purpose': 'Purpose',
+  'winExplorer.section.position': 'Architectural Position',
+  'winExplorer.section.mappedSubsystems': 'Functional Subsystems Using This Area',
+  'winExplorer.section.components': 'Internal Components',
+  'winExplorer.section.locations': 'Physical Locations & Registry',
+  'winExplorer.section.interactions': 'Related Architecture Blocks',
+  'winExplorer.section.practice': 'Safe Read-Only Observation',
+  'winExplorer.section.networkLinks': 'Related Networking & Live Lab',
+  'winExplorer.section.troubleshooting': 'Diagnostics & Common Failures',
+  'winExplorer.section.enterprise': 'Enterprise & Application Support',
+  'winExplorer.openInConsole': 'Open in Console',
 
   // Status bar
   'status.capture.idle': 'Capture: Idle',

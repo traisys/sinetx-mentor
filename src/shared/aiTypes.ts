@@ -81,10 +81,24 @@ export interface AiChatMessage {
   isError?: boolean;
 }
 
+export interface AiMentorContext {
+  domain: 'windows' | 'network' | 'studio';
+  view?: string;
+  level?: number;
+  subsystemId?: string;
+  subsystemTitle?: string;
+  componentId?: string;
+  componentTitle?: string;
+  componentSummary?: string;
+  relatedTechnologies?: string[];
+  liveCheckOutput?: string;
+}
+
 export interface AiChatRequest {
   messages: AiChatInputMessage[];
   activePage?: string;
   language?: 'en' | 'ru';
+  mentorContext?: AiMentorContext;
 }
 
 export interface AiChatResponse {
