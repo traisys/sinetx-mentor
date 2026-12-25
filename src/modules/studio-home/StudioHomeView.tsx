@@ -20,7 +20,6 @@ import HistoryOutlinedIcon from '@mui/icons-material/HistoryOutlined';
 import HubOutlinedIcon from '@mui/icons-material/HubOutlined';
 import LanOutlinedIcon from '@mui/icons-material/LanOutlined';
 import RadarOutlinedIcon from '@mui/icons-material/RadarOutlined';
-import SearchOutlinedIcon from '@mui/icons-material/SearchOutlined';
 import SecurityOutlinedIcon from '@mui/icons-material/SecurityOutlined';
 import TerminalOutlinedIcon from '@mui/icons-material/TerminalOutlined';
 import { useI18n } from '../../renderer/i18n';
@@ -60,7 +59,7 @@ export function StudioHomeView({
   onOpenWindowsTools,
   onOpenKnowledgeHub,
   onOpenConsole,
-  onStartLoupe,
+  onStartLoupe: _onStartLoupe,
   onAskMentorPrompt,
   onContinueSession
 }: StudioHomeViewProps) {
@@ -118,7 +117,7 @@ export function StudioHomeView({
       : 'Walk me through how a network packet travels through the Windows stack: from application and Winsock to tcpip.sys, NDIS, and the network adapter.';
 
   return (
-    <Stack spacing={2.5}>
+    <Stack spacing={2.5} sx={{ pb: 8 }}>
       {/* Studio Hero Header */}
       <Card
         sx={{
@@ -183,16 +182,6 @@ export function StudioHomeView({
               >
                 {t('nav.powershellConsole')}
               </Button>
-              <Button
-                variant="outlined"
-                color="secondary"
-                size="small"
-                startIcon={<SearchOutlinedIcon fontSize="small" />}
-                onClick={onStartLoupe}
-                sx={{ textTransform: 'none', fontWeight: 600 }}
-              >
-                {t('ai.loupe.button')}
-              </Button>
             </Stack>
           </Stack>
         </CardContent>
@@ -244,7 +233,7 @@ export function StudioHomeView({
                 <Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap>
                   <Chip size="small" label="User / Kernel Mode" variant="outlined" />
                   <Chip size="small" label="Physical & Storage" variant="outlined" />
-                  <Chip size="small" label="Windows Firewall (MpsSvc / BFE / WFP)" variant="outlined" />
+                  <Chip size="small" label="Windows Firewall (WFP)" variant="outlined" />
                 </Stack>
 
                 <Box sx={{ mt: 'auto', pt: 1 }}>
@@ -427,7 +416,8 @@ export function StudioHomeView({
       </Box>
 
       {/* Recent Mentor Sessions & Knowledge Hub */}
-      <Grid container spacing={2}>
+      <Box>
+        <Grid container spacing={2}>
         <Grid item xs={12} md={7}>
           <Card sx={{ height: '100%', border: '1px solid', borderColor: tokens.border }}>
             <CardContent>
@@ -556,7 +546,8 @@ export function StudioHomeView({
             </CardContent>
           </Card>
         </Grid>
-      </Grid>
+        </Grid>
+      </Box>
     </Stack>
   );
 }

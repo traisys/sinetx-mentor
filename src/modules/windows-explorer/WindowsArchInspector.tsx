@@ -184,7 +184,7 @@ export function WindowsArchInspector({
       </Box>
 
       {/* Scrollable Body */}
-      <CardContent sx={{ flex: 1, overflowY: 'auto', p: 2, '&:last-child': { pb: 2 } }}>
+      <CardContent sx={{ flex: 1, overflowY: 'auto', p: 2, '&:last-child': { pb: 9 } }}>
         {tab === 'overview' ? (
           <Stack spacing={1.75}>
             {/* 1. Purpose */}

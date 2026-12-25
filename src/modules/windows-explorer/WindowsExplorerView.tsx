@@ -216,6 +216,35 @@ export function WindowsExplorerView({
     onAskMentor(prompt);
   };
 
+  const layerAccentBorder = (accent: 'primary' | 'secondary' | 'info' | 'warning' | 'success') => {
+    if (resolvedTheme === 'dark') {
+      switch (accent) {
+        case 'primary':
+          return 'rgba(96, 165, 250, 0.50)';
+        case 'secondary':
+          return 'rgba(167, 139, 250, 0.48)';
+        case 'info':
+          return 'rgba(56, 189, 248, 0.45)';
+        case 'warning':
+          return 'rgba(251, 191, 36, 0.42)';
+        case 'success':
+          return 'rgba(74, 222, 128, 0.45)';
+      }
+    }
+    switch (accent) {
+      case 'primary':
+        return 'rgba(37, 99, 235, 0.55)';
+      case 'secondary':
+        return 'rgba(124, 58, 237, 0.50)';
+      case 'info':
+        return 'rgba(2, 132, 199, 0.50)';
+      case 'warning':
+        return 'rgba(217, 119, 6, 0.50)';
+      case 'success':
+        return 'rgba(21, 128, 61, 0.50)';
+    }
+  };
+
   const renderNodeCard = (node: WindowsArchNode, compact = false) => {
     const isSelected = node.id === selectedNode.id;
     const isRelated = !isSelected && relatedSet.has(node.id);
@@ -225,20 +254,24 @@ export function WindowsExplorerView({
         key={node.id}
         sx={{
           height: '100%',
-          border: '1.5px solid',
+          border: isSelected ? '1.5px solid' : isRelated ? '1px dashed' : '1px solid',
           borderColor: isSelected
-            ? 'primary.main'
+            ? resolvedTheme === 'dark'
+              ? 'rgba(96, 165, 250, 0.78)'
+              : 'primary.main'
             : isRelated
-              ? 'secondary.main'
+              ? resolvedTheme === 'dark'
+                ? 'rgba(147, 197, 253, 0.36)'
+                : 'rgba(37, 99, 235, 0.32)'
               : tokens.border,
           bgcolor: isSelected
             ? resolvedTheme === 'dark'
-              ? 'rgba(56,139,253,0.14)'
-              : 'rgba(37,99,235,0.08)'
+              ? 'rgba(59, 130, 246, 0.12)'
+              : 'rgba(37, 99, 235, 0.07)'
             : isRelated
               ? resolvedTheme === 'dark'
-                ? 'rgba(236,34,139,0.08)'
-                : 'rgba(219,39,119,0.05)'
+                ? 'rgba(255, 255, 255, 0.025)'
+                : 'rgba(37, 99, 235, 0.025)'
               : 'background.paper',
           transition: 'border-color 140ms ease, background-color 140ms ease'
         }}
@@ -252,8 +285,8 @@ export function WindowsExplorerView({
               <Chip
                 size="small"
                 label={node.badge}
-                color={isSelected ? 'primary' : isRelated ? 'secondary' : 'default'}
-                variant={isSelected ? 'filled' : 'outlined'}
+                color={isSelected ? 'primary' : 'default'}
+                variant="outlined"
                 sx={{ height: 20, fontSize: '0.65rem', fontWeight: 700 }}
               />
               {node.hasDrilldown && (
@@ -271,7 +304,14 @@ export function WindowsExplorerView({
                 />
               )}
               {isRelated && !node.hasDrilldown && (
-                <Typography variant="caption" color="secondary.main" sx={{ fontSize: '0.65rem', fontWeight: 700 }}>
+                <Typography
+                  variant="caption"
+                  sx={{
+                    fontSize: '0.65rem',
+                    fontWeight: 600,
+                    color: resolvedTheme === 'dark' ? '#93c5fd' : 'primary.main'
+                  }}
+                >
                   {t('winExplorer.relatedBadge')}
                 </Typography>
               )}
@@ -467,7 +507,8 @@ export function WindowsExplorerView({
           sx={{
             height: { lg: '100%' },
             overflowY: { lg: 'auto' },
-            pr: { lg: 0.5 }
+            pr: { lg: 0.5 },
+            pb: 8
           }}
         >
           {viewMode === 'architecture' && !activeParentNode && (
@@ -483,8 +524,8 @@ export function WindowsExplorerView({
                         p: 1.5,
                         borderRadius: 2,
                         borderColor: tokens.border,
-                        borderLeft: '4px solid',
-                        borderLeftColor: `${layer.accent}.main`
+                        borderLeft: '3px solid',
+                        borderLeftColor: layerAccentBorder(layer.accent)
                       }}
                     >
                       <Stack

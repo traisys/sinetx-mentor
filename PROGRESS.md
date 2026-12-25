@@ -5,10 +5,10 @@
 | Field | Value |
 | --- | --- |
 | Project | `Mentorium` (`Mentorium — Intelligent IT Learning Studio`, previously `SiNETx Mentor`) |
-| Active milestone | `Stage E` — Deep-Dive Windows Subsystems (`Boot & Recovery`, `System Services & svchost`, `Windows Networking Stack`) + Unified Read-Only Live Check & AI Mentor Analysis |
-| Last verified milestone | `Stage E` local build verified (`typecheck` 0 errors, `28/28` targeted Vitest incl. all 4 real Windows read-only Live Checks + `networkExplorer` + `ipcContract` + `securityAudit` + `i18n`, `verify:bundles` PASSED, real Electron Stage E smoke check `ok: true`, `0` console errors) |
-| Overall status | `Stage E` complete — ready for owner interactive test & manual `git commit` |
-| Next concrete action | Owner interactive test (`npm.cmd start`) & manual `git commit`, then optional `v1.8.0` version bump & Windows NSIS/Portable packaging (`npm.cmd run dist`) |
+| Active milestone | `v1.8.0` — Interactive Windows & Network Architecture Studio (`Studio Home`, `Windows Explorer`, `Network Explorer`, 4 Read-Only Live Checks, Unified `Knowledge Hub` & Grouped `Live Lab`) |
+| Last verified milestone | `v1.8.0` local release verified (`typecheck` 0 errors, `30/30` targeted Vitest incl. all 4 real Windows Live Checks, `verify:bundles` PASSED, stamped `Mentorium.exe` `180.23 MB` + `Mentorium-Setup-1.8.0-x64.exe` `89.78 MB` & `Mentorium-Portable-1.8.0-x64.exe` `89.43 MB`) |
+| Overall status | `v1.8.0` packaged & verified — ready for owner manual commit and installation test |
+| Next concrete action | Owner interactive test of `Mentorium-Setup-1.8.0-x64.exe` / `Mentorium-Portable-1.8.0-x64.exe` and manual `git commit` |
 
 ## Completed Releases
 
@@ -23,7 +23,8 @@
 | `v1.6.0` | Live Visual Loupe, Vision Prompt Rules, Custom Instructions & Rich Chat UI | **COMPLETE (Local Build Verified)** | `141/141` tests (`30/30` files), `93` IPC channels/events (`ai:loupe:capture`), TitleBar `🔍 Loupe` + `Ctrl+Shift+L` overlay with click/drag capture + quick prompt popover, Vision-specific anti-UI-fluff system instructions, editable Custom Mentor Instructions in Settings, `Ctrl+V` clipboard image paste, inline Markdown bold/code rendering, `SiNETx-Mentor-Setup-1.6.0-x64.exe` & `SiNETx-Mentor-Portable-1.6.0-x64.exe` |
 | `v1.7.0` | AI Mentor Wiki Glossary, Auto Chat History, Adaptive Memory & JSONL Export | **COMPLETE (Local Build Verified)** | `102` IPC channels/events, lazy `ai-mentor` chunk (`14.77 kB`), 18 built-in offline networking/Windows Wiki articles + SQLite `mentor_wiki_entries` & `mentor_chat_sessions`, one-click Save-to-Wiki from chat, auto-saved chat history with Continue-in-Chat, adaptive known-topics prompt memory, JSONL/JSON dataset export, full Markdown (`###`/`---`/`**`/`code`), `SiNETx-Mentor-Setup-1.7.0-x64.exe` & `SiNETx-Mentor-Portable-1.7.0-x64.exe` |
 | `v1.7.1`–`v1.7.4` | Media Store, PS Bridge, M-Icon & AUMID Fix | **COMPLETE (Committed)** | `142/142` Vitest (`30/30` files), `102` IPC channels/events, externalized `mentor-media/` JPEG store, Wiki screenshot preview, **Explain with AI Mentor** button in PowerShell Console, `M` app/installer icon, default Russian AI reply rule, Windows `AppUserModelId` fix |
-| `v1.7.5` | Rebrand to `Mentorium` (`Intelligent IT Learning Studio`) & Safe Data Migration | **COMPLETE (Local Build Verified)** | `143/143` Vitest (`30/30` files), `102` IPC channels/events, `com.bavanet.mentorium` AppID/AUMID, tri-color uppercase `MENTORIUM` TitleBar wordmark (`MENTOR` + `I` + `UM`), preserved `M` icon, non-destructive migration (`sinetx-mentor.sqlite` → `mentorium.sqlite` + `mentor-media/`), `Mentorium-Setup-1.7.5-x64.exe` & `Mentorium-Portable-1.7.5-x64.exe` |
+| `v1.7.5` | Rebrand to `Mentorium` (`Intelligent IT Learning Studio`) & Safe Data Migration | **COMPLETE (Committed)** | `143/143` Vitest (`30/30` files), `102` IPC channels/events, `com.bavanet.mentorium` AppID/AUMID, tri-color uppercase `MENTORIUM` TitleBar wordmark (`MENTOR` + `I` + `UM`), preserved `M` icon, non-destructive migration (`sinetx-mentor.sqlite` → `mentorium.sqlite` + `mentor-media/`), `Mentorium-Setup-1.7.5-x64.exe` & `Mentorium-Portable-1.7.5-x64.exe` |
+| `v1.8.0` | Stages A–E: `Studio Home`, Grouped `Live Lab` Hubs, Unified `Knowledge Hub`, `Windows Architecture Explorer` + `Network Explorer` + 4 Read-Only Live Checks & Contextual `AI Mentor` | **COMPLETE (Local Release Packaged)** | `30/30` targeted Vitest (incl. all 4 real Windows read-only Live Checks), `verify:bundles` PASSED, stamped `Mentorium.exe` (`180.23 MB`), `Mentorium-Setup-1.8.0-x64.exe` (`89.78 MB`) & `Mentorium-Portable-1.8.0-x64.exe` (`89.43 MB`) |
 
 ## Open issues and blockers
 

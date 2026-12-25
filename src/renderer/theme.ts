@@ -112,26 +112,75 @@ export function buildTheme(mode: ResolvedTheme): Theme {
             fontWeight: 600,
             userSelect: 'none'
           },
+          containedPrimary: {
+            backgroundColor: isDark ? 'rgba(59, 130, 246, 0.18)' : 'rgba(37, 99, 235, 0.11)',
+            color: isDark ? '#93c5fd' : '#1d4ed8',
+            border: `1px solid ${isDark ? 'rgba(96, 165, 250, 0.44)' : 'rgba(37, 99, 235, 0.34)'}`,
+            '&:hover': {
+              backgroundColor: isDark ? 'rgba(59, 130, 246, 0.28)' : 'rgba(37, 99, 235, 0.18)',
+              borderColor: isDark ? 'rgba(96, 165, 250, 0.70)' : 'rgba(37, 99, 235, 0.55)'
+            }
+          },
+          containedSuccess: {
+            backgroundColor: isDark ? 'rgba(34, 197, 94, 0.16)' : 'rgba(22, 163, 74, 0.11)',
+            color: isDark ? '#86efac' : '#15803d',
+            border: `1px solid ${isDark ? 'rgba(74, 222, 128, 0.42)' : 'rgba(22, 163, 74, 0.34)'}`,
+            '&:hover': {
+              backgroundColor: isDark ? 'rgba(34, 197, 94, 0.26)' : 'rgba(22, 163, 74, 0.18)',
+              borderColor: isDark ? 'rgba(74, 222, 128, 0.68)' : 'rgba(22, 163, 74, 0.55)'
+            }
+          },
+          containedSecondary: {
+            backgroundColor: isDark ? 'rgba(219, 39, 119, 0.10)' : 'rgba(190, 24, 93, 0.08)',
+            color: isDark ? '#ebb4d0' : '#9d174d',
+            border: `1px solid ${isDark ? 'rgba(244, 114, 182, 0.28)' : 'rgba(190, 24, 93, 0.26)'}`,
+            '&:hover': {
+              backgroundColor: isDark ? 'rgba(219, 39, 119, 0.18)' : 'rgba(190, 24, 93, 0.14)',
+              borderColor: isDark ? 'rgba(244, 114, 182, 0.48)' : 'rgba(190, 24, 93, 0.44)'
+            }
+          },
+          textPrimary: {
+            color: isDark ? '#93c5fd' : '#1d4ed8'
+          },
+          textSecondary: {
+            color: isDark ? '#f9a8d4' : '#be185d'
+          },
           outlinedPrimary: {
             color: isDark ? '#93c5fd' : '#1d4ed8',
-            borderColor: isDark ? 'rgba(96, 165, 250, 0.35)' : 'rgba(37, 99, 235, 0.35)',
+            borderColor: isDark ? 'rgba(96, 165, 250, 0.38)' : 'rgba(37, 99, 235, 0.35)',
             '&:hover': {
               borderColor: isDark ? '#60a5fa' : '#2563eb',
               backgroundColor: isDark ? 'rgba(59, 130, 246, 0.12)' : 'rgba(37, 99, 235, 0.06)'
             }
           },
           outlinedSecondary: {
-            color: tokens.accentMagenta,
-            borderColor: tokens.accentMagentaBorder,
+            color: isDark ? '#ebb4d0' : '#9d174d',
+            borderColor: isDark ? 'rgba(244, 114, 182, 0.28)' : 'rgba(190, 24, 93, 0.26)',
             '&:hover': {
-              borderColor: tokens.accentMagenta,
-              backgroundColor: tokens.accentMagentaBg
+              borderColor: isDark ? 'rgba(244, 114, 182, 0.48)' : 'rgba(190, 24, 93, 0.44)',
+              backgroundColor: isDark ? 'rgba(219, 39, 119, 0.10)' : 'rgba(190, 24, 93, 0.06)'
             }
           }
         }
       },
       MuiChip: {
-        styleOverrides: { root: { fontWeight: 600, letterSpacing: '0.02em', userSelect: 'none' } }
+        styleOverrides: {
+          root: { fontWeight: 600, letterSpacing: '0.02em', userSelect: 'none' },
+          outlinedPrimary: isDark
+            ? {
+                color: '#93c5fd',
+                borderColor: 'rgba(96, 165, 250, 0.40)',
+                backgroundColor: 'rgba(59, 130, 246, 0.10)'
+              }
+            : {},
+          outlinedSecondary: isDark
+            ? {
+                color: '#ebb4d0',
+                borderColor: 'rgba(244, 114, 182, 0.28)',
+                backgroundColor: 'rgba(219, 39, 119, 0.08)'
+              }
+            : {}
+        }
       }
     }
   });

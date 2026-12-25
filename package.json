@@ -1,6 +1,6 @@
 {
   "name": "mentorium",
-  "version": "1.7.5",
+  "version": "1.8.0",
   "description": "Mentorium — Intelligent IT Learning Studio. Modular Windows desktop application for live packet capture, protocol analysis, network diagnostics, and interactive AI-assisted sysadmin mentoring.",
   "private": true,
   "author": "BavaNET / AI BavaAgents",

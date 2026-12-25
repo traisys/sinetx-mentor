@@ -164,7 +164,7 @@ export function NetworkExplorerInspector({
       </Box>
 
       {/* Body */}
-      <CardContent sx={{ flex: 1, overflowY: 'auto', p: 2, '&:last-child': { pb: 2 } }}>
+      <CardContent sx={{ flex: 1, overflowY: 'auto', p: 2, '&:last-child': { pb: 9 } }}>
         {tab === 'overview' ? (
           <Stack spacing={1.75}>
             {/* Purpose */}
@@ -243,7 +243,7 @@ export function NetworkExplorerInspector({
                         key={winId}
                         size="small"
                         variant="outlined"
-                        color="secondary"
+                        color="primary"
                         endIcon={<OpenInNewOutlinedIcon sx={{ fontSize: 14 }} />}
                         onClick={() => onJumpToWindowsNode(winId)}
                         sx={{
