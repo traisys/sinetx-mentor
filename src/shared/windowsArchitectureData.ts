@@ -531,19 +531,20 @@ export const WINDOWS_ARCH_NODES: WindowsArchNode[] = [
     view: 'architecture',
     layer: 'kernel-mode',
     parentId: 'security-srm',
-    badge: 'Stage C Pilot',
+    hasDrilldown: true,
+    badge: 'Level 3 · Drill-down',
     title: { en: 'Windows Firewall (MpsSvc → BFE → WFP)', ru: 'Windows Firewall (MpsSvc → BFE → WFP)' },
     shortSubtitle: {
-      en: 'Management UI → MpsSvc → Base Filtering Engine → WFP → TCP/IP Stack',
-      ru: 'Управление → MpsSvc → Base Filtering Engine → WFP → стек TCP/IP'
+      en: 'Management UI → MpsSvc → Base Filtering Engine → WFP → TCP/IP Stack → NIC',
+      ru: 'Управление → MpsSvc → Base Filtering Engine → WFP → стек TCP/IP → NIC'
     },
     purpose: {
       en: 'Filters inbound and outbound network traffic by rules, applications, ports, and network profiles (Domain / Private / Public).',
       ru: 'Фильтрует входящий и исходящий сетевой трафик по правилам, приложениям, портам и сетевым профилям (Domain / Private / Public).'
     },
     architecturalPosition: {
-      en: 'Spans User Mode (Firewall UI, MpsSvc, BFE) and Kernel Mode (Windows Filtering Platform hooks inside tcpip.sys). Full Stage C vertical slice coming next!',
-      ru: 'Соединяет User Mode (интерфейс управления, MpsSvc, BFE) и Kernel Mode (фильтры WFP внутри стека TCP/IP). В Этапе C здесь появится детальный разбор Level 3–5.'
+      en: 'Spans User Mode (Firewall UI, MpsSvc, BFE) and Kernel Mode (Windows Filtering Platform hooks inside tcpip.sys). Click Level 3 to inspect the full 6-block functional chain & live host check.',
+      ru: 'Соединяет User Mode (интерфейс управления, MpsSvc, BFE) и Kernel Mode (фильтры WFP внутри стека TCP/IP). Откройте Уровень 3 для схемы из 6 блоков и живой проверки на вашем ПК.'
     },
     components: ['wf.msc (Management)', 'MpsSvc (Windows Defender Firewall)', 'BFE (Base Filtering Engine)', 'WFP (fwpkclnt.sys / tcpip.sys)'],
     fileLocations: ['C:\\Windows\\System32\\mpssvc.dll', 'C:\\Windows\\System32\\bfe.dll', 'HKLM\\SYSTEM\\CurrentControlSet\\Services\\SharedAccess\\Parameters\\FirewallPolicy'],
@@ -718,6 +719,340 @@ export const WINDOWS_ARCH_NODES: WindowsArchNode[] = [
     enterpriseContext: {
       en: 'Event Logs & ETW feed SIEM systems (Splunk, Sentinel, Wazuh) across corporate networks.',
       ru: 'Журналы событий и ETW — основной источник телеметрии для корпоративных SIEM-систем.'
+    }
+  },
+
+  // =========================================================================
+  // LEVEL 3 PILOT VERTICAL SLICE: WINDOWS FIREWALL (`parentId: 'sec-firewall'`)
+  // Section 9 functional dependency chain:
+  // Management -> MpsSvc -> BFE -> WFP -> TCP/IP Stack -> Network Adapter
+  // =========================================================================
+  {
+    id: 'fw-mgmt',
+    view: 'architecture',
+    layer: 'user-mode',
+    parentId: 'sec-firewall',
+    badge: '1 · Management UI',
+    title: { en: 'Windows Security / Firewall Management', ru: 'Управление Firewall (wf.msc / NetSecurity)' },
+    shortSubtitle: {
+      en: 'Control interface only — configures profiles & rules, does NOT filter packets itself',
+      ru: 'Только интерфейс управления — задаёт профили и правила, но сам пакеты не фильтрует'
+    },
+    purpose: {
+      en: 'Provides administrative interfaces (`wf.msc`, Windows Security app, `NetSecurity` PowerShell cmdlets, Group Policy) to author and inspect firewall policy.',
+      ru: 'Предоставляет интерфейсы управления (`wf.msc`, Безопасность Windows, командлеты PowerShell `NetSecurity`, GPO) для создания и просмотра правил.'
+    },
+    architecturalPosition: {
+      en: 'Top User-Mode management tier. Sends rule/profile changes via RPC/COM to `MpsSvc` — closing `wf.msc` has zero effect on active packet filtering.',
+      ru: 'Верхний уровень управления в User Mode. Передаёт изменения правил и профилей в службу `MpsSvc` — закрытие `wf.msc` никак не влияет на работу фильтрации.'
+    },
+    components: ['wf.msc (Windows Defender Firewall with Advanced Security)', 'NetSecurity PowerShell module', 'netsh advfirewall', 'Group Policy (GPO)'],
+    fileLocations: [
+      'C:\\Windows\\System32\\wf.msc',
+      'HKLM\\SYSTEM\\CurrentControlSet\\Services\\SharedAccess\\Parameters\\FirewallPolicy',
+      'HKLM\\SOFTWARE\\Policies\\Microsoft\\WindowsFirewall'
+    ],
+    relatedNodeIds: ['fw-mpssvc', 'exec-cfg'],
+    networkLinks: [
+      {
+        technology: 'wf.msc & Tools',
+        label: { en: 'Launch wf.msc via Windows Tools', ru: 'Запустить wf.msc через Windows Tools' },
+        target: 'windows-tools'
+      }
+    ],
+    practiceCommands: [
+      {
+        id: 'fw-mgmt-profiles',
+        title: { en: 'Inspect Firewall profiles (Domain/Private/Public)', ru: 'Профили Firewall (Domain/Private/Public)' },
+        command: 'Get-NetFirewallProfile | Select-Object Name, Enabled, DefaultInboundAction, DefaultOutboundAction, LogBlocked',
+        shell: 'powershell',
+        explanation: {
+          en: 'Reads the configured state and default inbound/outbound actions for all three Windows Firewall profiles.',
+          ru: 'Показывает статус и действия по умолчанию (входящие/исходящие) для всех трёх профилей брандмауэра.'
+        }
+      },
+      {
+        id: 'fw-mgmt-netcat',
+        title: { en: 'Check active Network Profile category per interface', ru: 'Какой сетевой профиль активен на интерфейсах' },
+        command: 'Get-NetConnectionProfile | Select-Object InterfaceAlias, Name, NetworkCategory, IPv4Connectivity',
+        shell: 'powershell',
+        explanation: {
+          en: 'Shows whether each active adapter is currently classified as Public, Private, or DomainAuthenticated.',
+          ru: 'Показывает, к какому профилю (Public, Private или Domain) сейчас отнесён каждый активный сетевой интерфейс.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'If rules appear greyed out in `wf.msc`, they are enforced by Group Policy (`HKLM\\SOFTWARE\\Policies\\Microsoft\\WindowsFirewall`) or MDM.',
+      ru: 'Если настройки в `wf.msc` недоступны для редактирования, значит ими управляют групповые политики (GPO) или MDM.'
+    },
+    enterpriseContext: {
+      en: 'Sysadmins standardize firewall rules via AD GPO / Intune rather than clicking manually on individual workstations.',
+      ru: 'Системные администраторы централизованно раскатывают правила через GPO/Intune, а не настраивают каждую станцию вручную.'
+    }
+  },
+  {
+    id: 'fw-mpssvc',
+    view: 'architecture',
+    layer: 'user-mode',
+    parentId: 'sec-firewall',
+    badge: '2 · Firewall Service',
+    title: { en: 'Windows Defender Firewall Service (MpsSvc)', ru: 'Служба брандмауэра Windows (MpsSvc)' },
+    shortSubtitle: {
+      en: 'User-mode service (mpssvc.dll in svchost.exe) translating rules into BFE filters',
+      ru: 'Служба User Mode (mpssvc.dll в svchost.exe), переводящая правила в фильтры BFE'
+    },
+    purpose: {
+      en: 'Reads Firewall policy from Registry/GPO, reacts to network profile changes (NLA), and registers the corresponding filters with Base Filtering Engine (`BFE`).',
+      ru: 'Читает политики брандмауэра из реестра/GPO, отслеживает смену сетевого профиля и регистрирует соответствующие фильтры в `BFE`.'
+    },
+    architecturalPosition: {
+      en: 'User-Mode service hosted in `svchost.exe` (`LocalServiceNoNetworkFirewall`). Strictly depends on `BFE` — if `BFE` is stopped, `MpsSvc` cannot start.',
+      ru: 'Служба User Mode внутри `svchost.exe`. Жёстко зависит от `BFE`: если `BFE` остановлена, `MpsSvc` не сможет запуститься.'
+    },
+    components: ['MpsSvc service', 'mpssvc.dll', 'svchost.exe', 'NLA (Network Location Awareness) integration'],
+    fileLocations: [
+      'C:\\Windows\\System32\\mpssvc.dll',
+      'HKLM\\SYSTEM\\CurrentControlSet\\Services\\mpssvc'
+    ],
+    relatedNodeIds: ['fw-mgmt', 'fw-bfe', 'system-services'],
+    practiceCommands: [
+      {
+        id: 'fw-mpssvc-deps',
+        title: { en: 'Check MpsSvc status & service dependencies', ru: 'Статус и зависимости службы MpsSvc' },
+        command: 'Get-Service MpsSvc | Select-Object Name, Status, StartType, @{N="DependsOn";E={$_.ServicesDependedOn.Name -join ", "}}',
+        shell: 'powershell',
+        explanation: {
+          en: 'Verifies that MpsSvc is running and shows its explicit dependency on BFE.',
+          ru: 'Проверяет статус MpsSvc и наглядно показывает её зависимость от службы BFE.'
+        }
+      },
+      {
+        id: 'fw-mpssvc-rules',
+        title: { en: 'List enabled inbound rules (sample)', ru: 'Активные входящие правила (пример)' },
+        command: 'Get-NetFirewallRule -Direction Inbound -Enabled True | Select-Object -First 15 DisplayName, Action, Profile',
+        shell: 'powershell',
+        explanation: {
+          en: 'Lists the active inbound rules currently managed by MpsSvc.',
+          ru: 'Показывает активные входящие правила, которыми управляет служба MpsSvc.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'Disabling `MpsSvc` directly breaks modern UWP/Store networking and IPsec policies; to pause filtering temporarily, disable the profile via Management instead.',
+      ru: 'Отключение самой службы `MpsSvc` ломает работу сетевых компонентов и IPsec; для временного отключения фильтрации отключают профиль, а не службу.'
+    },
+    enterpriseContext: {
+      en: 'Event Log `Microsoft-Windows-Windows Firewall With Advanced Security/Firewall` records every rule addition/modification (Event IDs 2004, 2005, 2006).',
+      ru: 'Журнал `Windows Firewall With Advanced Security` фиксирует все изменения правил (Event ID 2004, 2005, 2006) — полезно при аудите.'
+    }
+  },
+  {
+    id: 'fw-bfe',
+    view: 'architecture',
+    layer: 'user-mode',
+    parentId: 'sec-firewall',
+    badge: '3 · Filter Broker',
+    title: { en: 'Base Filtering Engine (BFE)', ru: 'Служба базовой фильтрации (BFE)' },
+    shortSubtitle: {
+      en: 'Central policy broker (bfe.dll) coordinating MpsSvc, IPsec, VPN & third-party EDR/AV',
+      ru: 'Центральный брокер фильтров (bfe.dll) для MpsSvc, IPsec, VPN и сторонних EDR/антивирусов'
+    },
+    purpose: {
+      en: 'Manages the unified WFP filter policy store in User Mode and arbitrates filter priorities between Windows Firewall, IPsec, and third-party security products.',
+      ru: 'Управляет единым хранилищем политик WFP в User Mode и согласует приоритеты фильтров между Windows Firewall, IPsec и сторонними EDR/антивирусами.'
+    },
+    architecturalPosition: {
+      en: 'User-Mode service (`bfe.dll` in `svchost.exe`) sitting between `MpsSvc` / third-party agents and the Kernel-Mode WFP engine.',
+      ru: 'Служба User Mode (`bfe.dll` в `svchost.exe`), связывающая `MpsSvc` и сторонние защитные агенты с ядерным движком WFP.'
+    },
+    components: ['BFE service', 'bfe.dll', 'WFP Policy Store', 'Arbitration / Sublayers'],
+    fileLocations: [
+      'C:\\Windows\\System32\\bfe.dll',
+      'HKLM\\SYSTEM\\CurrentControlSet\\Services\\BFE'
+    ],
+    relatedNodeIds: ['fw-mpssvc', 'fw-wfp', 'system-services'],
+    practiceCommands: [
+      {
+        id: 'fw-bfe-dependents',
+        title: { en: 'Check BFE & services depending on it', ru: 'Статус BFE и зависимые от неё службы' },
+        command: 'Get-Service BFE | Select-Object Name, Status, StartType, @{N="DependentServices";E={$_.DependentServices.Name -join ", "}}',
+        shell: 'powershell',
+        explanation: {
+          en: 'Shows live BFE status and every Windows service (such as MpsSvc, IKEEXT, PolicyAgent) that relies on BFE.',
+          ru: 'Показывает статус BFE и все системные службы (MpsSvc, IKEEXT и др.), которые зависят от неё.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'If `BFE` fails to start (often after malware tampering or broken AV uninstall), Windows Firewall, IPsec, and many VPN clients fail simultaneously.',
+      ru: 'Если `BFE` не запускается (часто после некорректного удаления антивируса), одновременно перестают работать Firewall, IPsec и часть VPN-клиентов.'
+    },
+    enterpriseContext: {
+      en: 'Understanding `BFE` explains why a third-party EDR/firewall can still block packets even when Windows Defender Firewall looks "Off" in the GUI.',
+      ru: 'Понимание `BFE` объясняет, почему сторонний антивирус/EDR может блокировать трафик, даже когда сам Windows Firewall в интерфейсе выключен.'
+    }
+  },
+  {
+    id: 'fw-wfp',
+    view: 'architecture',
+    layer: 'kernel-mode',
+    parentId: 'sec-firewall',
+    badge: '4 · Kernel Engine',
+    title: { en: 'Windows Filtering Platform (WFP)', ru: 'Платформа фильтрации Windows (WFP)' },
+    shortSubtitle: {
+      en: 'Kernel-mode packet inspection & allow/block enforcement engine (ALE, Transport, Network)',
+      ru: 'Ядерный движок инспекции и разрешения/блокировки трафика (уровни ALE, Transport, Network)'
+    },
+    purpose: {
+      en: 'Evaluates compiled filter rules at kernel speed across multiple layers (Application Layer Enforcement / ALE, Transport, Network) to permit, block, or redirect traffic.',
+      ru: 'Выполняет реальную проверку правил в ядре на разных уровнях (ALE, транспортный, сетевой) и принимает решение: пропустить или заблокировать пакет.'
+    },
+    architecturalPosition: {
+      en: 'Kernel-Mode enforcement framework integrated directly into `tcpip.sys` and `fwpkclnt.sys` — this is where filtering actually happens.',
+      ru: 'Ядерная платформа фильтрации, встроенная в `tcpip.sys` и `fwpkclnt.sys` — именно здесь реально происходит блокировка или пропуск трафика.'
+    },
+    components: ['WFP Filter Engine', 'ALE (Application Layer Enforcement)', 'fwpkclnt.sys', 'WFP Callout Drivers'],
+    fileLocations: [
+      'C:\\Windows\\System32\\drivers\\fwpkclnt.sys',
+      'C:\\Windows\\System32\\drivers\\wfplwfs.sys',
+      'C:\\Windows\\System32\\drivers\\tcpip.sys'
+    ],
+    relatedNodeIds: ['fw-bfe', 'fw-tcpip', 'sec-event-audit'],
+    networkLinks: [
+      {
+        technology: 'Active Connections',
+        label: { en: 'Inspect live TCP/UDP sockets', ru: 'Посмотреть активные соединения' },
+        target: 'network-live:connections'
+      }
+    ],
+    practiceCommands: [
+      {
+        id: 'fw-wfp-drivers',
+        title: { en: 'Verify WFP kernel drivers status', ru: 'Проверить драйверы ядра WFP' },
+        command: 'Get-CimInstance Win32_SystemDriver | Where-Object {$_.Name -match "wfplwfs|tcpip|mpsdrv"} | Select-Object Name, State, StartMode, PathName | Format-Table -AutoSize',
+        shell: 'powershell',
+        explanation: {
+          en: 'Checks the running state of core kernel drivers backing WFP and Windows Firewall.',
+          ru: 'Проверяет статус ядерных драйверов, обеспечивающих работу WFP и брандмауэра.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'When Security Auditing for Filtering Platform Packet Drop is enabled, WFP logs Event ID `5157` (Blocked) and `5156` (Allowed) with exact Process ID, IP, and Port.',
+      ru: 'При включённом аудите WFP в журнале Security появляются события `5157` (заблокировано) и `5156` (разрешено) с точным PID, IP и портом.'
+    },
+    enterpriseContext: {
+      en: 'Because WFP operates at ALE (process-aware) AND Network layers, Windows can filter by exact `.exe` path and Service SID, not just IP/port.',
+      ru: 'Благодаря уровню ALE, WFP умеет фильтровать трафик не только по IP и портам, но и по конкретному пути `.exe` и SID службы.'
+    }
+  },
+  {
+    id: 'fw-tcpip',
+    view: 'architecture',
+    layer: 'kernel-mode',
+    parentId: 'sec-firewall',
+    badge: '5 · TCP/IP & NDIS',
+    title: { en: 'TCP/IP Stack & Network Drivers', ru: 'Стек TCP/IP и сетевые драйверы' },
+    shortSubtitle: {
+      en: 'tcpip.sys & ndis.sys — hosts WFP hooks, routes packets & hands frames to NIC',
+      ru: 'tcpip.sys и ndis.sys — содержат точки WFP, маршрутизируют пакеты и передают их NIC'
+    },
+    purpose: {
+      en: 'Processes IPv4/IPv6 headers, TCP/UDP state, and routing tables while invoking WFP callout hooks before handing frames down through NDIS.',
+      ru: 'Обрабатывает заголовки IPv4/IPv6, состояния TCP/UDP и маршрутизацию, вызывая фильтры WFP перед передачей кадров через NDIS.'
+    },
+    architecturalPosition: {
+      en: 'Kernel-Mode networking stack (`tcpip.sys` → `ndis.sys`). Also where Npcap taps packets for Mentorium Packet Analyzer.',
+      ru: 'Ядерный сетевой стек (`tcpip.sys` → `ndis.sys`). На уровне NDIS также подключается фильтр Npcap для анализатора пакетов Mentorium.'
+    },
+    components: ['tcpip.sys', 'ndis.sys', 'Npcap LWF (npcap.sys)', 'TCP/UDP Socket Table'],
+    fileLocations: [
+      'C:\\Windows\\System32\\drivers\\tcpip.sys',
+      'C:\\Windows\\System32\\drivers\\ndis.sys'
+    ],
+    relatedNodeIds: ['fw-wfp', 'fw-nic', 'net-tcpip'],
+    networkLinks: [
+      {
+        technology: 'Packet Capture',
+        label: { en: 'Open Packet Analyzer', ru: 'Открыть анализатор пакетов' },
+        target: 'traffic-lab:packets'
+      },
+      {
+        technology: 'TCP Sockets',
+        label: { en: 'Open Connections Monitor', ru: 'Открыть монитор соединений' },
+        target: 'network-live:connections'
+      }
+    ],
+    practiceCommands: [
+      {
+        id: 'fw-tcpip-conns',
+        title: { en: 'Inspect active TCP connections (Established/Listen)', ru: 'Активные TCP-соединения (Established/Listen)' },
+        command: 'Get-NetTCPConnection | Where-Object {$_.State -in "Established","Listen"} | Select-Object -First 15 State, LocalAddress, LocalPort, RemoteAddress, RemotePort, OwningProcess | Format-Table -AutoSize',
+        shell: 'powershell',
+        explanation: {
+          en: 'Correlates live TCP sockets in tcpip.sys with owning process IDs.',
+          ru: 'Показывает живые TCP-соединения в tcpip.sys с привязкой к PID процесса.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'If a packet appears in Npcap/Wireshark (NDIS level) on inbound, yet the app never receives it, check WFP/Firewall drops between NDIS and socket delivery.',
+      ru: 'Если входящий пакет виден в Packet Analyzer (уровень NDIS), но не доходит до приложения — вероятно, его отбросил WFP/Firewall.'
+    },
+    enterpriseContext: {
+      en: 'Comparing Wireshark captures (NDIS) against `Get-NetTCPConnection` and Firewall logs cleanly isolates OS firewall drops from upstream network drops.',
+      ru: 'Сравнение захвата пакетов (NDIS) с `Get-NetTCPConnection` и логами Firewall позволяет точно отличить блокировку на ПК от блокировки в сети.'
+    }
+  },
+  {
+    id: 'fw-nic',
+    view: 'architecture',
+    layer: 'hardware',
+    parentId: 'sec-firewall',
+    badge: '6 · Hardware NIC',
+    title: { en: 'Network Adapter (NIC)', ru: 'Сетевой адаптер (NIC)' },
+    shortSubtitle: {
+      en: 'Physical Ethernet / Wi-Fi interface transmitting & receiving L2 frames on the wire',
+      ru: 'Физический Ethernet/Wi-Fi интерфейс, передающий и принимающий L2-кадры в сеть'
+    },
+    purpose: {
+      en: 'Converts digital Ethernet/Wi-Fi frames from NDIS miniport drivers into electrical/optical/radio signals on the physical LAN.',
+      ru: 'Преобразует кадры Ethernet/Wi-Fi от минипорт-драйвера NDIS в физические сигналы в кабеле или радиоэфире.'
+    },
+    architecturalPosition: {
+      en: 'Hardware boundary at the bottom of the stack; each interface can have its own Network Profile (Public / Private / Domain) applied by Windows.',
+      ru: 'Аппаратная граница внизу стека; каждому активному интерфейсу Windows назначает собственный сетевой профиль (Public / Private / Domain).'
+    },
+    components: ['Ethernet / Wi-Fi NIC', 'NIC Miniport Driver (.sys)', 'MAC Address & Link Speed'],
+    fileLocations: ['PCIe / USB Network Controller', 'HKLM\\SYSTEM\\CurrentControlSet\\Services\\Tcpip\\Parameters\\Interfaces'],
+    relatedNodeIds: ['fw-tcpip', 'hardware-layer', 'net-ndis'],
+    networkLinks: [
+      {
+        technology: 'Live Interfaces',
+        label: { en: 'Open Network Live Overview', ru: 'Открыть обзор интерфейсов' },
+        target: 'network-live:overview'
+      }
+    ],
+    practiceCommands: [
+      {
+        id: 'fw-nic-adapters',
+        title: { en: 'Inspect active Network Adapters', ru: 'Активные сетевые адаптеры' },
+        command: 'Get-NetAdapter | Select-Object Name, InterfaceDescription, Status, MacAddress, LinkSpeed | Format-Table -AutoSize',
+        shell: 'powershell',
+        explanation: {
+          en: 'Lists physical and virtual network adapters, MAC addresses, and link speeds.',
+          ru: 'Показывает физические и виртуальные сетевые адаптеры, MAC-адреса и скорость линка.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'Multi-NIC hosts (e.g. Ethernet + Wi-Fi + VPN) may apply different Firewall profiles per adapter — always check which interface carries the route.',
+      ru: 'На ПК с несколькими интерфейсами (Ethernet + Wi-Fi + VPN) у разных адаптеров могут быть разные профили Firewall.'
+    },
+    enterpriseContext: {
+      en: 'On servers and corporate laptops, VPN virtual NICs often switch traffic into a Domain or Private profile with separate firewall rules.',
+      ru: 'На корпоративных ноутбуках и серверах виртуальный адаптер VPN часто получает отдельный профиль и набор правил Firewall.'
     }
   },
 

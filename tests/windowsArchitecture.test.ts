@@ -6,6 +6,7 @@ import {
   getNodesForView
 } from '../src/shared/windowsArchitectureData';
 import { buildMentorSystemPrompt, formatMentorContextBlock } from '../src/shared/aiUtils';
+import { runFirewallLiveCheck } from '../src/main/engines/windowsExplorer';
 
 describe('Windows Architecture Explorer data & AI Mentor context (Stage B)', () => {
   it('has unique IDs, valid bilingual text, valid cross-references, and zero wmic commands', () => {
@@ -90,4 +91,25 @@ describe('Windows Architecture Explorer data & AI Mentor context (Stage B)', () 
     expect(promptEn).toContain('Windows Architecture Explorer');
     expect(promptEn).toContain('Never fabricate host configuration');
   });
+
+  it('includes the full 6-block Level 3 Windows Firewall functional chain (Stage C)', () => {
+    const fwFlow = getNodesForView('architecture', 'sec-firewall');
+    expect(fwFlow.map((n) => n.id)).toEqual([
+      'fw-mgmt',
+      'fw-mpssvc',
+      'fw-bfe',
+      'fw-wfp',
+      'fw-tcpip',
+      'fw-nic'
+    ]);
+  });
+
+  it('executes a real read-only Windows Firewall Live Check on this Windows host', async () => {
+    const snap = await runFirewallLiveCheck();
+    expect(snap.ok).toBe(true);
+    expect(snap.services.some((s) => s.name.toLowerCase() === 'bfe')).toBe(true);
+    expect(snap.services.some((s) => s.name.toLowerCase() === 'mpssvc')).toBe(true);
+    expect(snap.profiles.length).toBeGreaterThanOrEqual(3);
+    expect(snap.rawSummaryText).toContain('Windows Firewall Live Check');
+  }, 20000);
 });

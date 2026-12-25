@@ -102,7 +102,8 @@ export const IPC_CHANNELS = {
   aiHistoryGet: 'ai:history:get',
   aiHistorySave: 'ai:history:save',
   aiHistoryDelete: 'ai:history:delete',
-  aiDatasetExport: 'ai:dataset:export'
+  aiDatasetExport: 'ai:dataset:export',
+  winExplorerFirewallCheck: 'winexplorer:firewall:check'
 } as const;
 
 /** Typed Main -> Renderer streaming push channels. */

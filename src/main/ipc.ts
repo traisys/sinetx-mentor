@@ -25,6 +25,7 @@ import {
 import { SecurityAuditEngine, renderHtmlToPdfBuffer } from './engines/security';
 import { PowerShellConsoleEngine } from './engines/console';
 import { WindowsToolsEngine } from './engines/windowsTools';
+import { runFirewallLiveCheck } from './engines/windowsExplorer';
 import { registerAiMentorIpcHandlers } from './engines/ai';
 import { appendDiagnosticLog, appendLog } from './log';
 import { runPowerShellDiagnostic } from './powershell';
@@ -1455,6 +1456,9 @@ export function registerIpcHandlers(getWindow: () => BrowserWindow | null): void
       };
     }
   );
+
+  // Stage C: Windows Architecture Explorer on-demand read-only Live Checks
+  ipcMain.handle(IPC_CHANNELS.winExplorerFirewallCheck, async () => runFirewallLiveCheck());
 
   // v1.5.0–v1.7.1: AI Mentor Provider, Loupe Capture, Wiki & Chat History (extracted module)
   registerAiMentorIpcHandlers({ db, getWindow, appendLog, writeTextFile });

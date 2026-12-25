@@ -5,10 +5,10 @@
 | Field | Value |
 | --- | --- |
 | Project | `Mentorium` (`Mentorium — Intelligent IT Learning Studio`, previously `SiNETx Mentor`) |
-| Active milestone | `Stage B` — `Windows Architecture Explorer` (Level 1 + 2: NT Architecture, Physical & Storage, File System) & Contextual `AI Mentor` |
-| Last verified milestone | `Stage B` local build verified (`typecheck` 0 errors, `21/21` targeted Vitest incl. `windowsArchitecture.test.ts` + `securityAudit` + `i18n` + `ipcContract`, `verify:bundles` `102` channels, real Electron Stage B smoke check `ok: true`, `0` console errors) |
-| Overall status | `Stage B` complete — ready for owner manual commit and transition to `Stage C` (`Windows Firewall` Level 3–5 vertical slice + Live Read-Only Check) |
-| Next concrete action | Owner interactive UI review & manual `git commit`, then begin `Stage C` (`Windows Firewall` deep-dive: `MpsSvc → BFE → WFP → TCP/IP → NIC` + on-demand Live Check) |
+| Active milestone | `Stage C` — Pilot Vertical Slice `Windows Firewall` (Level 3 6-Block Functional Flow + Level 4 On-Demand Read-Only Live Check + Level 5 AI Mentor Analysis) |
+| Last verified milestone | `Stage C` local build verified (`typecheck` 0 errors, `23/23` targeted Vitest incl. real Windows `runFirewallLiveCheck()` + `ipcContract` + `securityAudit` + `i18n`, `verify:bundles` PASSED, real Electron Stage C smoke check `ok: true`, `0` console errors) |
+| Overall status | `Stage C` complete — ready for owner interactive testing & manual `git commit` |
+| Next concrete action | Owner interactive test (`npm.cmd start`) & manual `git commit`, then plan Stage D (`Network Explorer` + next Windows subsystems such as `Boot & Recovery`, `Networking Stack L3`, or `System Services & svchost`) |
 
 ## Completed Releases
 

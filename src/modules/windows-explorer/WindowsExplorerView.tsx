@@ -33,10 +33,12 @@ import {
   getNodesForView
 } from '../../shared/windowsArchitectureData';
 import type {
+  FirewallLiveCheckSnapshot,
   LiveLabJumpTarget,
   WindowsArchNode,
   WindowsExplorerViewMode
 } from '../../shared/windowsArchitectureTypes';
+import { FirewallLiveCheckCard } from './FirewallLiveCheckCard';
 import { WindowsArchInspector } from './WindowsArchInspector';
 
 export interface WindowsExplorerViewProps {
@@ -59,12 +61,25 @@ export function WindowsExplorerView({
   const loc = (text: { en: string; ru: string }) => (language === 'ru' ? text.ru : text.en);
 
   const [viewMode, setViewMode] = useState<WindowsExplorerViewMode>('architecture');
-  const [drillParentId, setDrillParentId] = useState<string | null>(null);
+  const [drillPath, setDrillPath] = useState<string[]>([]);
   const [selectedNodeId, setSelectedNodeId] = useState<string>('security-srm');
+  const [liveFirewallSnapshot, setLiveFirewallSnapshot] =
+    useState<FirewallLiveCheckSnapshot | null>(null);
+
+  const drillParentId = drillPath.length > 0 ? drillPath[drillPath.length - 1] : null;
+  const currentLevel = drillPath.length + 1;
 
   const activeParentNode = useMemo(
     () => (drillParentId ? findArchNodeById(drillParentId) ?? null : null),
     [drillParentId]
+  );
+
+  const drillAncestors = useMemo(
+    () =>
+      drillPath
+        .map((id) => findArchNodeById(id))
+        .filter((n): n is WindowsArchNode => Boolean(n)),
+    [drillPath]
   );
 
   const visibleNodes = useMemo(
@@ -83,35 +98,58 @@ export function WindowsExplorerView({
     [selectedNode]
   );
 
-  // Sync structured context to AI Mentor whenever selection or level changes
+  // Sync structured context to AI Mentor whenever selection, level, or live snapshot changes
   useEffect(() => {
     if (!onContextChange) return;
     onContextChange({
       domain: 'windows',
       view: viewMode,
-      level: drillParentId ? 2 : 1,
+      level: liveFirewallSnapshot && drillParentId === 'sec-firewall' ? 4 : currentLevel,
       subsystemId: activeParentNode?.id ?? selectedNode.id,
       subsystemTitle: activeParentNode ? loc(activeParentNode.title) : loc(selectedNode.title),
       componentId: selectedNode.id,
       componentTitle: loc(selectedNode.title),
       componentSummary: loc(selectedNode.shortSubtitle),
-      relatedTechnologies: selectedNode.networkLinks?.map((l) => l.technology)
+      relatedTechnologies: selectedNode.networkLinks?.map((l) => l.technology),
+      liveCheckOutput:
+        drillParentId === 'sec-firewall' && liveFirewallSnapshot?.ok
+          ? liveFirewallSnapshot.rawSummaryText
+          : undefined
     });
-  }, [activeParentNode, drillParentId, language, onContextChange, selectedNode, viewMode]);
+  }, [
+    activeParentNode,
+    currentLevel,
+    drillParentId,
+    language,
+    liveFirewallSnapshot,
+    onContextChange,
+    selectedNode,
+    viewMode
+  ]);
 
   const handleViewModeChange = (_e: unknown, next: WindowsExplorerViewMode | null) => {
     if (!next) return;
     setViewMode(next);
-    setDrillParentId(null);
+    setDrillPath([]);
     const first = getNodesForView(next)[0];
     if (first) setSelectedNodeId(first.id);
+  };
+
+  const buildPathForParent = (parentId: string | undefined): string[] => {
+    const chain: string[] = [];
+    let cur = parentId;
+    while (cur) {
+      chain.unshift(cur);
+      cur = findArchNodeById(cur)?.parentId;
+    }
+    return chain;
   };
 
   const handleDrillDown = (nodeId: string) => {
     const children = getNodesForView('architecture', nodeId);
     if (children.length === 0) return;
     setViewMode('architecture');
-    setDrillParentId(nodeId);
+    setDrillPath([...buildPathForParent(findArchNodeById(nodeId)?.parentId), nodeId]);
     setSelectedNodeId(children[0].id);
   };
 
@@ -119,8 +157,17 @@ export function WindowsExplorerView({
     const target = findArchNodeById(nodeId);
     if (!target) return;
     setViewMode(target.view);
-    setDrillParentId(target.parentId ?? null);
+    setDrillPath(buildPathForParent(target.parentId));
     setSelectedNodeId(target.id);
+  };
+
+  const handleAnalyzeFirewallLiveCheck = (snap: FirewallLiveCheckSnapshot) => {
+    setLiveFirewallSnapshot(snap);
+    const prompt =
+      language === 'ru'
+        ? `Разбери реальные результаты read-only Live Check Windows Firewall с моего компьютера:\n\n${snap.rawSummaryText}\n\nОбъясни: всё ли в порядке со службами MpsSvc и BFE, какой профиль сейчас активен на интерфейсе, есть ли риски и какие 1–2 диагностические команды стоит знать дальше.`
+        : `Interpret this real read-only Windows Firewall Live Check from my PC:\n\n${snap.rawSummaryText}\n\nExplain whether MpsSvc and BFE look healthy, which network profile is active on my interface, any risks, and 1-2 useful follow-up diagnostic commands.`;
+    onAskMentor(prompt);
   };
 
   const renderNodeCard = (node: WindowsArchNode, compact = false) => {
@@ -167,7 +214,7 @@ export function WindowsExplorerView({
                 <Chip
                   size="small"
                   icon={<ZoomInOutlinedIcon sx={{ fontSize: '13px !important' }} />}
-                  label="L2"
+                  label={`L${currentLevel + 1}`}
                   color="secondary"
                   variant="outlined"
                   onClick={(ev) => {
@@ -287,7 +334,7 @@ export function WindowsExplorerView({
             underline="hover"
             color={activeParentNode ? 'text.secondary' : 'text.primary'}
             onClick={() => {
-              setDrillParentId(null);
+              setDrillPath([]);
               const first = getNodesForView(viewMode)[0];
               if (first) setSelectedNodeId(first.id);
             }}
@@ -299,19 +346,52 @@ export function WindowsExplorerView({
                 ? t('winExplorer.view.physical')
                 : t('winExplorer.view.filesystem')}
           </Link>
-          {activeParentNode && (
-            <Typography variant="body2" sx={{ fontWeight: 700, fontSize: '0.8rem', color: 'secondary.main' }}>
-              {loc(activeParentNode.title)}
-            </Typography>
-          )}
+          {drillAncestors.map((ancestor, idx) => {
+            const isLast = idx === drillAncestors.length - 1;
+            if (isLast) {
+              return (
+                <Typography
+                  key={ancestor.id}
+                  variant="body2"
+                  sx={{ fontWeight: 700, fontSize: '0.8rem', color: 'secondary.main' }}
+                >
+                  {loc(ancestor.title)}
+                </Typography>
+              );
+            }
+            return (
+              <Link
+                key={ancestor.id}
+                component="button"
+                type="button"
+                underline="hover"
+                color="text.secondary"
+                onClick={() => {
+                  const nextPath = drillPath.slice(0, idx + 1);
+                  setDrillPath(nextPath);
+                  const firstChild = getNodesForView('architecture', ancestor.id)[0];
+                  if (firstChild) setSelectedNodeId(firstChild.id);
+                }}
+                sx={{ fontWeight: 500, fontSize: '0.8rem' }}
+              >
+                {loc(ancestor.title)}
+              </Link>
+            );
+          })}
         </Breadcrumbs>
 
         <Stack direction="row" spacing={1} alignItems="center">
           <Chip
             size="small"
             variant="outlined"
-            color={activeParentNode ? 'secondary' : 'primary'}
-            label={activeParentNode ? 'Level 2 · Subsystem' : 'Level 1 · Map'}
+            color={currentLevel >= 3 ? 'success' : currentLevel === 2 ? 'secondary' : 'primary'}
+            label={
+              currentLevel >= 3
+                ? 'Level 3 · Functional Flow'
+                : currentLevel === 2
+                  ? 'Level 2 · Subsystem'
+                  : 'Level 1 · Map'
+            }
             sx={{ height: 22, fontSize: '0.68rem', fontWeight: 700 }}
           />
           {activeParentNode && (
@@ -319,13 +399,13 @@ export function WindowsExplorerView({
               size="small"
               startIcon={<ArrowBackIcon sx={{ fontSize: 15 }} />}
               onClick={() => {
-                const parent = activeParentNode.id;
-                setDrillParentId(null);
-                setSelectedNodeId(parent);
+                const popped = drillPath[drillPath.length - 1];
+                setDrillPath((prev) => prev.slice(0, -1));
+                setSelectedNodeId(popped);
               }}
               sx={{ textTransform: 'none', py: 0.15, fontSize: '0.76rem' }}
             >
-              {t('winExplorer.backToOverview')}
+              {t('winExplorer.backUp')}
             </Button>
           )}
         </Stack>
@@ -404,7 +484,7 @@ export function WindowsExplorerView({
             </Stack>
           )}
 
-          {viewMode === 'architecture' && activeParentNode && (
+          {viewMode === 'architecture' && activeParentNode && activeParentNode.id !== 'sec-firewall' && (
             <Stack spacing={1.5}>
               <Alert severity="info" variant="outlined" sx={{ py: 0.5 }}>
                 <Typography variant="body2" sx={{ fontWeight: 600 }}>
@@ -422,6 +502,38 @@ export function WindowsExplorerView({
                   </Grid>
                 ))}
               </Grid>
+            </Stack>
+          )}
+
+          {viewMode === 'architecture' && activeParentNode?.id === 'sec-firewall' && (
+            <Stack spacing={1.25}>
+              <Alert severity="info" variant="outlined" sx={{ py: 0.5 }}>
+                <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                  {t('winExplorer.firewallFlow.title')}
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
+                  {t('winExplorer.firewallFlow.note')}
+                </Typography>
+              </Alert>
+
+              {/* 6-step vertical functional dependency chain (Section 9) */}
+              {visibleNodes.map((node, idx) => (
+                <Box key={node.id}>
+                  {renderNodeCard(node, true)}
+                  {idx < visibleNodes.length - 1 && (
+                    <Box sx={{ display: 'flex', justifyContent: 'center', py: 0.2 }}>
+                      <ArrowDownwardIcon sx={{ fontSize: 16, color: 'secondary.main' }} />
+                    </Box>
+                  )}
+                </Box>
+              ))}
+
+              {/* Level 4 + 5: On-Demand Read-Only Live Check & AI Mentor Analysis */}
+              <FirewallLiveCheckCard
+                resolvedTheme={resolvedTheme}
+                onLiveSnapshotChange={setLiveFirewallSnapshot}
+                onAnalyzeWithMentor={handleAnalyzeFirewallLiveCheck}
+              />
             </Stack>
           )}
 

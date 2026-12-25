@@ -85,3 +85,40 @@ export interface ArchitectureLayerMeta {
   subtitle: LocalizedText;
   accent: 'primary' | 'secondary' | 'info' | 'warning' | 'success';
 }
+
+/**
+ * Structured on-demand read-only Live Check snapshot for Windows Firewall (Stage C Level 4).
+ */
+export interface FirewallServiceStatusItem {
+  name: string;
+  displayName: string;
+  status: string;
+  startType: string;
+}
+
+export interface FirewallProfileStatusItem {
+  name: string;
+  enabled: boolean;
+  defaultInboundAction: string;
+  defaultOutboundAction: string;
+}
+
+export interface NetworkConnectionProfileItem {
+  interfaceAlias: string;
+  name: string;
+  networkCategory: string;
+}
+
+export interface FirewallLiveCheckSnapshot {
+  ok: boolean;
+  collectedAt: string;
+  durationMs: number;
+  services: FirewallServiceStatusItem[];
+  profiles: FirewallProfileStatusItem[];
+  connectionProfiles: NetworkConnectionProfileItem[];
+  enabledInboundAllowCount: number;
+  enabledInboundBlockCount: number;
+  listeningTcpCount: number;
+  rawSummaryText: string;
+  error?: string;
+}

@@ -565,7 +565,8 @@ const api: BavaApi = {
     return () => {
       ipcRenderer.removeListener(IPC_EVENTS.consoleOutput, handler);
     };
-  }
+  },
+  runFirewallLiveCheck: () => ipcRenderer.invoke(IPC_CHANNELS.winExplorerFirewallCheck)
 };
 
 contextBridge.exposeInMainWorld('bava', api);
