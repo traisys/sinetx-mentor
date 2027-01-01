@@ -148,6 +148,24 @@ export const RU_TRANSLATIONS: TranslationDictionary = {
   'winExplorer.liveCheck.registryTitle': 'Живая проверка кустов реестра — этот ПК',
   'winExplorer.liveCheck.registrySubtitle':
     'Число смонтированных кустов ядра, активный ControlSet, сборка ОС из HKLM, размер NTUSER.DAT и статус UAC EnableLUA.',
+  'winExplorer.securityFlow.title': 'Безопасность: LSASS, токены и ACL/UAC (Уровень 3)',
+  'winExplorer.securityFlow.note':
+    'Цепочка аутентификации и контроля доступа: Winlogon → LSASS (SAM/Kerberos) → Access Token (SID/группы) → UAC Split-Token → ядерный SRM и ACL.',
+  'winExplorer.eventlogFlow.title': 'Журналирование событий и ETW (Уровень 3)',
+  'winExplorer.eventlogFlow.note':
+    'Путь событий от провайдеров ETW через службу EventLog (wevtsvc.dll) в каналы System/Application/Security, файлы .evtx и анализ через Get-WinEvent.',
+  'winExplorer.updatesFlow.title': 'Windows Update, CBS и хранилище WinSxS',
+  'winExplorer.updatesFlow.note':
+    'Конвейер обновлений ОС: wuauserv и BITS → кэш SoftwareDistribution → CBS/TrustedInstaller → жёсткие ссылки WinSxS → восстановление DISM и SFC.',
+  'winExplorer.liveCheck.securityTitle': 'Живая проверка безопасности и токена — этот ПК',
+  'winExplorer.liveCheck.securitySubtitle':
+    'Текущий пользователь, Workgroup/Домен, число групп в токене, статус LSASS, уровень прав сессии и UAC EnableLUA.',
+  'winExplorer.liveCheck.eventlogTitle': 'Живая проверка журналов и ошибок за 24ч — этот ПК',
+  'winExplorer.liveCheck.eventlogSubtitle':
+    'Статус службы EventLog, размеры каналов System и Application, число ошибок Critical/Error за 24ч и топ источников.',
+  'winExplorer.liveCheck.updatesTitle': 'Живая проверка Windows Update и WinSxS — этот ПК',
+  'winExplorer.liveCheck.updatesSubtitle':
+    'Статусы wuauserv/TrustedInstaller/BITS, флаг ожидания перезагрузки (Pending Reboot) и последние установленные KB.',
   'winExplorer.relatedBadge': 'Связь',
   'winExplorer.simplifiedModelNote':
     'Упрощённая послойная модель для инженерной навигации. Нажмите на любой блок для разбора компонентов и команд; нажмите L2 на Executive, Безопасности или Сети для погружения.',

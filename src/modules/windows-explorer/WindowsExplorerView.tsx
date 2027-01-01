@@ -102,6 +102,30 @@ const SUBSYSTEM_FLOW_CONFIG: Record<
     liveTitleKey: 'winExplorer.liveCheck.registryTitle',
     liveSubtitleKey: 'winExplorer.liveCheck.registrySubtitle',
     arrowColor: 'info.main'
+  },
+  'sec-lsass': {
+    kind: 'security',
+    flowTitleKey: 'winExplorer.securityFlow.title',
+    flowNoteKey: 'winExplorer.securityFlow.note',
+    liveTitleKey: 'winExplorer.liveCheck.securityTitle',
+    liveSubtitleKey: 'winExplorer.liveCheck.securitySubtitle',
+    arrowColor: 'secondary.main'
+  },
+  'sec-event-audit': {
+    kind: 'eventlog',
+    flowTitleKey: 'winExplorer.eventlogFlow.title',
+    flowNoteKey: 'winExplorer.eventlogFlow.note',
+    liveTitleKey: 'winExplorer.liveCheck.eventlogTitle',
+    liveSubtitleKey: 'winExplorer.liveCheck.eventlogSubtitle',
+    arrowColor: 'primary.main'
+  },
+  'fs-winsxs': {
+    kind: 'updates',
+    flowTitleKey: 'winExplorer.updatesFlow.title',
+    flowNoteKey: 'winExplorer.updatesFlow.note',
+    liveTitleKey: 'winExplorer.liveCheck.updatesTitle',
+    liveSubtitleKey: 'winExplorer.liveCheck.updatesSubtitle',
+    arrowColor: 'warning.main'
   }
 };
 
@@ -274,7 +298,10 @@ export function WindowsExplorerView({
       networking: language === 'ru' ? 'Windows Networking Stack (Сетевой стек)' : 'Windows Networking Stack',
       memory: language === 'ru' ? 'Memory Management (RAM, Commit, Pagefile)' : 'Memory Management',
       storage: language === 'ru' ? 'Storage & NTFS (Диски, тома, драйверы)' : 'Storage & NTFS',
-      registry: language === 'ru' ? 'Registry Hives (Кусты реестра и политики)' : 'Registry Hives'
+      registry: language === 'ru' ? 'Registry Hives (Кусты реестра и политики)' : 'Registry Hives',
+      security: language === 'ru' ? 'Security: LSASS, Access Token и UAC/ACL' : 'Security: LSASS, Tokens & ACL/UAC',
+      eventlog: language === 'ru' ? 'Event Logging & ETW (Журналы событий)' : 'Event Logging & ETW',
+      updates: language === 'ru' ? 'Windows Update & WinSxS (Обновления и CBS)' : 'Windows Update & WinSxS'
     };
     const prompt =
       language === 'ru'
@@ -766,7 +793,7 @@ export function WindowsExplorerView({
             </Stack>
           )}
 
-          {viewMode === 'filesystem' && (
+          {viewMode === 'filesystem' && !activeParentNode && (
             <Stack spacing={1.25}>
               <Alert severity="info" variant="outlined" sx={{ py: 0.5 }}>
                 <Typography variant="caption">

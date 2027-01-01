@@ -598,7 +598,8 @@ export const WINDOWS_ARCH_NODES: WindowsArchNode[] = [
     view: 'architecture',
     layer: 'user-mode',
     parentId: 'security-srm',
-    badge: 'Auth / Tokens',
+    hasDrilldown: true,
+    badge: 'Level 3 · Drill-down',
     title: { en: 'LSASS, SID & Access Tokens', ru: 'LSASS, SID и токены доступа' },
     shortSubtitle: {
       en: 'Local Security Authority, Kerberos/NTLM authentication, logon sessions',
@@ -684,7 +685,8 @@ export const WINDOWS_ARCH_NODES: WindowsArchNode[] = [
     view: 'architecture',
     layer: 'user-mode',
     parentId: 'security-srm',
-    badge: 'Event Log',
+    hasDrilldown: true,
+    badge: 'Level 3 · Drill-down',
     title: { en: 'Security Event Log & Auditing', ru: 'Журнал безопасности и аудит' },
     shortSubtitle: {
       en: 'EventLog service, ETW, Security & Firewall Audit Event IDs',
@@ -1542,6 +1544,670 @@ export const WINDOWS_ARCH_NODES: WindowsArchNode[] = [
     enterpriseContext: {
       en: 'WinRE + BitLocker Recovery Keys (stored in AD/Entra ID) form the standard workstation rescue workflow.',
       ru: 'WinRE и ключи восстановления BitLocker в AD/Entra — стандартный сценарий спасения рабочих станций.'
+    }
+  },
+
+  // =========================================================================
+  // LEVEL 3 DEEP-DIVE: SECURITY — LSASS, TOKENS & ACL/UAC (`parentId: 'sec-lsass'`)
+  // =========================================================================
+  {
+    id: 'auth-winlogon',
+    view: 'architecture',
+    layer: 'user-mode',
+    parentId: 'sec-lsass',
+    badge: '1 · Logon UI',
+    title: { en: '1. Winlogon & Credential Providers', ru: '1. Winlogon и провайдеры входа' },
+    shortSubtitle: {
+      en: 'Captures password, PIN (Windows Hello), or smartcard on the Secure Desktop and passes to LSASS',
+      ru: 'Принимает пароль, PIN (Windows Hello) или смарт-карту на защищённом столе и передаёт в LSASS'
+    },
+    purpose: {
+      en: 'Manages interactive sign-in, screen lock, Ctrl+Alt+Del Secure Attention Sequence, and hands credentials to `lsass.exe` for verification.',
+      ru: 'Управляет интерактивным входом, блокировкой экрана, защищённой комбинацией Ctrl+Alt+Del и передаёт учётные данные в `lsass.exe`.'
+    },
+    architecturalPosition: {
+      en: 'Step 1 of Windows Authentication: runs in the interactive user session before `explorer.exe` starts.',
+      ru: 'Шаг 1 аутентификации Windows: работает в пользовательской сессии ещё до запуска `explorer.exe`.'
+    },
+    components: ['winlogon.exe', 'LogonUI.exe', 'Credential Providers (Password / Windows Hello / FIDO2)'],
+    fileLocations: ['C:\\Windows\\System32\\winlogon.exe', 'C:\\Windows\\System32\\LogonUI.exe'],
+    relatedNodeIds: ['auth-lsass', 'system-processes'],
+    practiceCommands: [
+      {
+        id: 'auth-logon-proc',
+        title: { en: 'Inspect winlogon & lsass processes', ru: 'Проверить процессы winlogon и lsass' },
+        command: 'Get-Process winlogon,lsass -ErrorAction SilentlyContinue | Select-Object Name, Id, SessionId, StartTime | Format-Table -AutoSize',
+        shell: 'powershell',
+        explanation: {
+          en: 'Verifies that `lsass.exe` runs in Session 0 while `winlogon.exe` runs in your active interactive session.',
+          ru: 'Показывает, что `lsass.exe` работает в Session 0, а `winlogon.exe` — в активной интерактивной сессии.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'If Windows hangs at "Welcome", check user profile loading (`NTUSER.DAT`), domain controller reachability, or logon scripts.',
+      ru: 'Зависание на экране «Добро пожаловать» обычно связано с загрузкой профиля (`NTUSER.DAT`), недоступностью контроллера домена или скриптами входа.'
+    },
+    enterpriseContext: {
+      en: 'Windows Hello for Business and smartcards plug directly into Winlogon as modern Credential Providers.',
+      ru: 'Windows Hello for Business и корпоративные смарт-карты подключаются именно как Credential Providers для Winlogon.'
+    }
+  },
+  {
+    id: 'auth-lsass',
+    view: 'architecture',
+    layer: 'user-mode',
+    parentId: 'sec-lsass',
+    badge: '2 · Authority',
+    title: { en: '2. LSASS (SAM, Kerberos & NTLM)', ru: '2. LSASS (SAM, Kerberos и NTLM)' },
+    shortSubtitle: {
+      en: 'Local Security Authority Subsystem verifies credentials locally (SAM) or with Active Directory (Kerberos)',
+      ru: 'Подсистема безопасности проверяет учётные данные локально (SAM) или через Active Directory (Kerberos)'
+    },
+    purpose: {
+      en: 'Validates who the user is, enforces local/domain security policies, and creates the user’s logon session and Access Token.',
+      ru: 'Подтверждает личность пользователя, применяет локальные/доменные политики и создаёт сессию входа и Access Token.'
+    },
+    architecturalPosition: {
+      en: 'Step 2 of Windows Authentication: protected User-Mode process (`lsass.exe` in Session 0) communicating with Kernel SRM.',
+      ru: 'Шаг 2 аутентификации: защищённый процесс User Mode (`lsass.exe` в Session 0), связанный с ядерным SRM.'
+    },
+    components: ['lsass.exe', 'SAM (local accounts)', 'Kerberos SSP (AD)', 'NTLM SSP', 'Credential Guard (VBS)'],
+    fileLocations: ['C:\\Windows\\System32\\lsass.exe', 'C:\\Windows\\System32\\config\\SAM'],
+    relatedNodeIds: ['auth-winlogon', 'auth-token', 'fs-config'],
+    practiceCommands: [
+      {
+        id: 'auth-domain-check',
+        title: { en: 'Check Workgroup vs Active Directory Domain status', ru: 'Проверка Workgroup или домена Active Directory' },
+        command: 'Get-CimInstance Win32_ComputerSystem | Select-Object Name, Domain, PartOfDomain, UserName | Format-List',
+        shell: 'powershell',
+        explanation: {
+          en: 'Confirms whether LSASS authenticates against local SAM (Workgroup) or an Active Directory domain.',
+          ru: 'Показывает, проверяет ли LSASS вход по локальной базе SAM (Workgroup) или через домен Active Directory.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'Kerberos failures (`KRB_AP_ERR_SKEW`) happen when PC clock drifts >5 minutes from the Domain Controller.',
+      ru: 'Сбой Kerberos (`KRB_AP_ERR_SKEW`) возникает, если часы ПК расходятся с контроллером домена более чем на 5 минут.'
+    },
+    enterpriseContext: {
+      en: 'Protecting LSASS (RunAsPPL / Credential Guard) is top priority in enterprise defense against credential dumping.',
+      ru: 'Защита процесса LSASS (RunAsPPL / Credential Guard) — один из главных приоритетов корпоративной ИБ.'
+    }
+  },
+  {
+    id: 'auth-token',
+    view: 'architecture',
+    layer: 'kernel-mode',
+    parentId: 'sec-lsass',
+    badge: '3 · Identity',
+    title: { en: '3. Access Token (SID, Groups & Privileges)', ru: '3. Токен доступа (SID, группы и привилегии)' },
+    shortSubtitle: {
+      en: 'Every process inherits a security passport containing User SID, Group SIDs & Privileges',
+      ru: 'Каждый процесс наследует «паспорт безопасности» с SID пользователя, группами и привилегиями'
+    },
+    purpose: {
+      en: 'Attaches an immutable security identity to every process and thread so the Kernel can evaluate access fast without re-asking LSASS.',
+      ru: 'Прикрепляет идентификатор безопасности к каждому процессу и потоку, чтобы ядро быстро проверяло права без повторных обращений к LSASS.'
+    },
+    architecturalPosition: {
+      en: 'Step 3 of Windows Security: Kernel object created by LSASS at logon and inherited by child processes.',
+      ru: 'Шаг 3 безопасности: ядерный объект, созданный LSASS при входе и наследуемый дочерними процессами.'
+    },
+    components: ['User SID (S-1-5-21-...)', 'Group SIDs (Administrators, Users)', 'Privileges (SeDebugPrivilege, SeBackupPrivilege)', 'Integrity Level'],
+    fileLocations: ['Kernel Object Manager (Token object)'],
+    relatedNodeIds: ['auth-lsass', 'auth-uac', 'auth-srm-acl'],
+    practiceCommands: [
+      {
+        id: 'auth-whoami-all',
+        title: { en: 'Inspect your live Access Token (SID, groups, privileges)', ru: 'Посмотреть свой Access Token (SID, группы, привилегии)' },
+        command: 'whoami /user; whoami /priv | Select-Object -First 15',
+        shell: 'powershell',
+        explanation: {
+          en: 'Displays your exact SID and which Windows privileges are enabled or disabled in your current token.',
+          ru: 'Показывает ваш точный SID и список привилегий в текущем токене процесса.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'Adding a user to a new group does NOT take effect in existing processes until sign-out/sign-in refreshes the Access Token.',
+      ru: 'Добавление пользователя в новую группу не действует в уже открытых программах до повторного входа (обновления токена).'
+    },
+    enterpriseContext: {
+      en: 'Explains why `whoami /groups` is the fastest way to verify AD security group membership during permission troubleshooting.',
+      ru: '`whoami /groups` — самый быстрый способ проверить состав доменных групп безопасности при разборе прав доступа.'
+    }
+  },
+  {
+    id: 'auth-uac',
+    view: 'architecture',
+    layer: 'user-mode',
+    parentId: 'sec-lsass',
+    badge: '4 · Elevation',
+    title: { en: '4. UAC Split-Token & Integrity Levels', ru: '4. UAC Split-Token и уровни целостности' },
+    shortSubtitle: {
+      en: 'Admins run with a filtered Medium Integrity token by default; UAC prompt switches to High Integrity',
+      ru: 'Администратор по умолчанию работает с ограниченным Medium-токеном; UAC переключает на High-токен'
+    },
+    purpose: {
+      en: 'Prevents everyday apps and browsers from silently modifying `System32`, `HKLM`, or services even when the user belongs to Administrators.',
+      ru: 'Не даёт обычным программам и браузерам незаметно менять `System32`, `HKLM` и службы, даже если пользователь состоит в Администраторах.'
+    },
+    architecturalPosition: {
+      en: 'Step 4 of Windows Security: LSASS creates TWO linked tokens at admin logon — Filtered (Medium) and Elevated (High).',
+      ru: 'Шаг 4 безопасности: при входе администратора LSASS создаёт ДВА связанных токена — обычный (Medium) и повышенный (High).'
+    },
+    components: ['Medium Integrity (Standard)', 'High Integrity (Run as Administrator)', 'AppInfo service (Consent.exe)', 'EnableLUA'],
+    fileLocations: ['HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System'],
+    relatedNodeIds: ['auth-token', 'auth-srm-acl', 'reg-policies'],
+    practiceCommands: [
+      {
+        id: 'auth-uac-check',
+        title: { en: 'Check current Integrity Level & UAC policy', ru: 'Уровень целостности процесса и политика UAC' },
+        command: 'whoami /groups | Select-String "Mandatory Label"; Get-ItemProperty "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System" | Select-Object EnableLUA, ConsentPromptBehaviorAdmin',
+        shell: 'powershell',
+        explanation: {
+          en: 'Shows whether the console runs at Medium or High Mandatory Integrity Level and verifies UAC settings.',
+          ru: 'Показывает, запущена ли консоль с уровнем Medium или High Integrity, и проверяет настройки UAC.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'Note: Mentorium intentionally runs at standard Medium Integrity and never silently elevates — elevated tasks use explicit user UAC confirmation.',
+      ru: 'Mentorium намеренно работает без скрытого повышения прав (Medium Integrity), используя безопасные read-only проверки.'
+    },
+    enterpriseContext: {
+      en: 'Understanding Split-Token explains why an admin still gets "Access Denied" in a non-elevated PowerShell window.',
+      ru: 'Объясняет, почему даже администратор получает «Отказано в доступе» в обычной (не повышенной) консоли PowerShell.'
+    }
+  },
+  {
+    id: 'auth-srm-acl',
+    view: 'architecture',
+    layer: 'kernel-mode',
+    parentId: 'sec-lsass',
+    badge: '5 · Enforcement',
+    title: { en: '5. Kernel SRM & Object ACLs (DACL/SACL)', ru: '5. Ядерный SRM и списки ACL (DACL/SACL)' },
+    shortSubtitle: {
+      en: 'Security Reference Monitor compares Process Token against Object Security Descriptor on every open',
+      ru: 'Модуль ядра SRM сверяет токен процесса с дескриптором безопасности объекта при каждом открытии'
+    },
+    purpose: {
+      en: 'Performs the final, unbypassable allow/deny decision for files, folders, registry keys, processes, and services in Ring 0.',
+      ru: 'Принимает окончательное решение «разрешить/запретить» в Ring 0 для файлов, папок, ключей реестра, процессов и служб.'
+    },
+    architecturalPosition: {
+      en: 'Step 5 of Windows Security: inside `ntoskrnl.exe`; explicit `Deny` ACEs are evaluated before `Allow` ACEs.',
+      ru: 'Шаг 5 безопасности: внутри `ntoskrnl.exe`; явные запреты (`Deny`) всегда проверяются раньше разрешений (`Allow`).'
+    },
+    components: ['Security Reference Monitor (SRM)', 'DACL (Access Control)', 'SACL (Audit Logging)', 'Owner (e.g. TrustedInstaller)'],
+    fileLocations: ['C:\\Windows\\System32\\ntoskrnl.exe'],
+    relatedNodeIds: ['auth-token', 'auth-uac', 'sec-event-audit'],
+    practiceCommands: [
+      {
+        id: 'auth-acl-win',
+        title: { en: 'Inspect Owner & DACL on C:\\Windows', ru: 'Владелец и права DACL на C:\\Windows' },
+        command: '$acl = Get-Acl C:\\Windows; Write-Output ("Owner=" + $acl.Owner); $acl.Access | Select-Object -First 8 IdentityReference, FileSystemRights, AccessControlType | Format-Table -AutoSize',
+        shell: 'powershell',
+        explanation: {
+          en: 'Reveals `NT SERVICE\\TrustedInstaller` ownership and the real DACL protecting `C:\\Windows`.',
+          ru: 'Показывает владельца `TrustedInstaller` и реальный список прав DACL, защищающий `C:\\Windows`.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'Check **Effective Access** (Token groups + Explicit Deny + Owner) when diagnosing mysterious file/folder permission blocks.',
+      ru: 'При загадочных отказах доступа проверяйте итоговые права: состав групп токена + явные правила `Deny` + владельца объекта.'
+    },
+    enterpriseContext: {
+      en: 'Basis of least-privilege NTFS design and Security Auditing (SACL) on enterprise Windows file servers.',
+      ru: 'Основа проектирования прав NTFS по принципу минимальных привилегий и аудита доступа (SACL) на файловых серверах.'
+    }
+  },
+
+  // =========================================================================
+  // LEVEL 3 DEEP-DIVE: EVENT LOGGING & ETW (`parentId: 'sec-event-audit'`)
+  // =========================================================================
+  {
+    id: 'ev-providers',
+    view: 'architecture',
+    layer: 'kernel-mode',
+    parentId: 'sec-event-audit',
+    badge: '1 · Providers & ETW',
+    title: { en: '1. Event Providers & Kernel ETW', ru: '1. Провайдеры событий и Kernel ETW' },
+    shortSubtitle: {
+      en: 'Kernel drivers, services & apps emit structured events via Event Tracing for Windows (ETW)',
+      ru: 'Драйверы ядра, службы и приложения публикуют структурированные события через механизм ETW'
+    },
+    purpose: {
+      en: 'Provides a high-speed, low-overhead tracing bus built into the Windows kernel that powers both Event Logs and deep performance diagnostics.',
+      ru: 'Обеспечивает высокоскоростную шину трассировки в ядре Windows, питающую журналы событий и профилирование производительности.'
+    },
+    architecturalPosition: {
+      en: 'Step 1 of Event Logging: hundreds of registered ETW providers (`Service Control Manager`, `Tcpip`, `DNS-Client`, `Kernel-Power`, `Security-Auditing`).',
+      ru: 'Шаг 1 журналирования: сотни провайдеров ETW (`Service Control Manager`, `Tcpip`, `DNS-Client`, `Kernel-Power`, `Security-Auditing`).'
+    },
+    components: ['ETW (Event Tracing for Windows)', 'Kernel & User Providers', 'Structured XML Event Payloads'],
+    fileLocations: ['ntoskrnl.exe (ETW)', 'Registered manifests in HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\WINEVT'],
+    relatedNodeIds: ['ev-service', 'nt-executive'],
+    practiceCommands: [
+      {
+        id: 'ev-providers-sample',
+        title: { en: 'List sample network & firewall ETW providers', ru: 'Примеры провайдеров ETW (сеть и Firewall)' },
+        command: 'Get-WinEvent -ListProvider "*Firewall*","*DNS*","*Tcpip*" -ErrorAction SilentlyContinue | Select-Object -First 12 Name',
+        shell: 'powershell',
+        explanation: {
+          en: 'Lists registered Windows Event Log / ETW providers related to Firewall, DNS, and TCP/IP.',
+          ru: 'Показывает зарегистрированные провайдеры событий Windows для Firewall, DNS и TCP/IP.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'When troubleshooting a specific subsystem, filter by `ProviderName` rather than scrolling thousands of unrelated events.',
+      ru: 'При диагностике конкретной подсистемы фильтруйте журнал по `ProviderName`, а не листайте тысячи чужих событий.'
+    },
+    enterpriseContext: {
+      en: 'Modern EDR agents and Sysmon subscribe directly to ETW streams for real-time process, network, and DNS telemetry.',
+      ru: 'Современные EDR и Microsoft Sysmon подписываются напрямую на потоки ETW для телеметрии процессов, сети и DNS.'
+    }
+  },
+  {
+    id: 'ev-service',
+    view: 'architecture',
+    layer: 'user-mode',
+    parentId: 'sec-event-audit',
+    badge: '2 · Collector Service',
+    title: { en: '2. Windows Event Log Service (EventLog)', ru: '2. Служба журнала событий (EventLog)' },
+    shortSubtitle: {
+      en: 'wevtsvc.dll inside svchost.exe collects events, applies retention limits & writes .evtx files',
+      ru: 'wevtsvc.dll внутри svchost.exe собирает события, следит за квотой размера и пишет файлы .evtx'
+    },
+    purpose: {
+      en: 'Subscribes to enabled event channels, formats records, enforces circular log size limits, and serves queries from Event Viewer and PowerShell.',
+      ru: 'Принимает события из активных каналов, контролирует кольцевую перезапись журналов и отдаёт данные в Event Viewer и PowerShell.'
+    },
+    architecturalPosition: {
+      en: 'Step 2 of Event Logging: critical User-Mode service (`EventLog` / `wevtsvc.dll`) started early at boot.',
+      ru: 'Шаг 2 журналирования: критическая служба User Mode (`EventLog` / `wevtsvc.dll`), стартующая при загрузке ОС.'
+    },
+    components: ['EventLog service', 'wevtsvc.dll', 'svchost.exe', 'wevtutil.exe'],
+    fileLocations: ['C:\\Windows\\System32\\wevtsvc.dll'],
+    relatedNodeIds: ['ev-providers', 'ev-channels', 'system-services'],
+    practiceCommands: [
+      {
+        id: 'ev-svc-status',
+        title: { en: 'Check EventLog service status', ru: 'Статус службы EventLog' },
+        command: 'Get-Service EventLog | Format-Table Name, Status, StartType, DisplayName -AutoSize',
+        shell: 'powershell',
+        explanation: {
+          en: 'Verifies that the Windows Event Log service is running.',
+          ru: 'Проверяет, что служба журнала событий Windows работает.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'If `EventLog` is stopped or stalled, new diagnostics stop recording and Task Scheduler / Defender alerts break.',
+      ru: 'Если служба `EventLog` остановлена, прекращается запись диагностики и нарушается работа зависимых подсистем.'
+    },
+    enterpriseContext: {
+      en: 'Windows Event Forwarding (WEF) streams events from this service to central collector servers.',
+      ru: 'Windows Event Forwarding (WEF) пересылает события от этой службы на центральные серверы сбора логов.'
+    }
+  },
+  {
+    id: 'ev-channels',
+    view: 'architecture',
+    layer: 'user-mode',
+    parentId: 'sec-event-audit',
+    badge: '3 · Channels',
+    title: { en: '3. Event Channels (System / App / Security / Operational)', ru: '3. Каналы журналов (System / Application / Security)' },
+    shortSubtitle: {
+      en: 'System (OS/drivers/services), Application (apps), Security (audits) & Microsoft-Windows-* Operational logs',
+      ru: 'System (ОС/драйверы/службы), Application (программы), Security (аудит) и журналы Operational'
+    },
+    purpose: {
+      en: 'Separates high-volume operational traces from core OS (`System`), software (`Application`), and access-controlled audit (`Security`) logs.',
+      ru: 'Разделяет события ОС (`System`), прикладных программ (`Application`), аудита (`Security`) и специализированные каналы `Operational`.'
+    },
+    architecturalPosition: {
+      en: 'Step 3 of Event Logging: logical channels shown in Event Viewer’s left tree.',
+      ru: 'Шаг 3 журналирования: логические каналы, видимые в дереве «Просмотра событий» (Event Viewer).'
+    },
+    components: ['System (Drivers, SCM, Power, Disk)', 'Application (App crashes, .NET, MSI)', 'Security (4624/4625/5156 — Admin read)', 'Applications and Services Logs (Firewall, DNS, DHCP, PowerShell)'],
+    fileLocations: ['eventvwr.msc'],
+    relatedNodeIds: ['ev-service', 'ev-storage', 'ev-triage'],
+    networkLinks: [
+      {
+        technology: 'Event Viewer',
+        label: { en: 'Launch Event Viewer via Windows Tools', ru: 'Открыть Просмотр событий (Windows Tools)' },
+        target: 'windows-tools'
+      }
+    ],
+    practiceCommands: [
+      {
+        id: 'ev-log-summary',
+        title: { en: 'Inspect System & Application log size & record counts', ru: 'Размер и число записей в System и Application' },
+        command: 'Get-WinEvent -ListLog System,Application | Select-Object LogName, RecordCount, @{N="SizeMB";E={[math]::Round($_.FileSize/1MB,2)}}, @{N="MaxMB";E={[math]::Round($_.MaximumSizeInBytes/1MB,0)}} | Format-Table -AutoSize',
+        shell: 'powershell',
+        explanation: {
+          en: 'Shows how many events are stored and current vs max file size for System and Application logs.',
+          ru: 'Показывает количество записей, текущий и максимальный размер журналов System и Application.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'Many rich network/DHCP/Firewall/Update clues live under `Applications and Services Logs → Microsoft → Windows`, NOT in `System`!',
+      ru: 'Самые подробные подсказки по DHCP, DNS, Firewall и Update часто лежат в `Журналы приложений и служб → Microsoft → Windows`, а не в `System`.'
+    },
+    enterpriseContext: {
+      en: 'Reading `Security` log requires Administrator rights (or Event Log Readers group) because it contains sensitive logon and object access audits.',
+      ru: 'Чтение журнала `Security` требует прав администратора (или группы Event Log Readers), так как там хранится аудит входов и доступа.'
+    }
+  },
+  {
+    id: 'ev-storage',
+    view: 'architecture',
+    layer: 'kernel-mode',
+    parentId: 'sec-event-audit',
+    badge: '4 · .evtx Files',
+    title: { en: '4. Binary .evtx Storage (System32\\winevt\\Logs)', ru: '4. Хранилище файлов .evtx (System32\\winevt\\Logs)' },
+    shortSubtitle: {
+      en: 'Structured binary XML log files with circular overwrite when max size is reached',
+      ru: 'Бинарные XML-файлы журналов с кольцевой перезаписью при достижении лимита размера'
+    },
+    purpose: {
+      en: 'Persists event logs compactly on disk so they survive reboots and can be exported/archived for offline incident analysis.',
+      ru: 'Компактно сохраняет журналы на диске между перезагрузками и позволяет экспортировать их для офлайн-анализа.'
+    },
+    architecturalPosition: {
+      en: 'Step 4 of Event Logging: physical files inside `C:\\Windows\\System32\\winevt\\Logs`.',
+      ru: 'Шаг 4 журналирования: физические файлы внутри `C:\\Windows\\System32\\winevt\\Logs`.'
+    },
+    components: ['System.evtx', 'Application.evtx', 'Security.evtx', 'Circular Retention Policy'],
+    fileLocations: ['C:\\Windows\\System32\\winevt\\Logs'],
+    relatedNodeIds: ['ev-channels', 'fs-system32'],
+    practiceCommands: [
+      {
+        id: 'ev-evtx-files',
+        title: { en: 'Inspect largest .evtx files on disk', ru: 'Крупнейшие файлы журналов .evtx на диске' },
+        command: 'Get-ChildItem C:\\Windows\\System32\\winevt\\Logs\\*.evtx | Sort-Object Length -Descending | Select-Object -First 10 Name, @{N="MB";E={[math]::Round($_.Length/1MB,2)}}, LastWriteTime | Format-Table -AutoSize',
+        shell: 'powershell',
+        explanation: {
+          en: 'Lists the 10 largest active `.evtx` log files on this Windows machine.',
+          ru: 'Показывает 10 крупнейших активных файлов журналов `.evtx` на этом ПК.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'Default 20 MB log size on busy servers can wrap in hours — increase retention or forward logs to SIEM.',
+      ru: 'Стандартный лимит 20 МБ на нагруженных серверах перезаписывается за часы — его увеличивают или шлют логи в SIEM.'
+    },
+    enterpriseContext: {
+      en: 'Support engineers regularly collect exported `.evtx` files from affected machines for post-mortem root-cause analysis.',
+      ru: 'Инженеры поддержки регулярно собирают `.evtx`-файлы с проблемных станций для разбора инцидентов.'
+    }
+  },
+  {
+    id: 'ev-triage',
+    view: 'architecture',
+    layer: 'user-mode',
+    parentId: 'sec-event-audit',
+    badge: '5 · Triage',
+    title: { en: '5. Practical Investigation (Get-WinEvent)', ru: '5. Практический разбор (Get-WinEvent)' },
+    shortSubtitle: {
+      en: 'Filter by LogName, Level (1=Critical, 2=Error, 3=Warning), StartTime & Event ID',
+      ru: 'Фильтрация по журналу, уровню (1=Critical, 2=Error, 3=Warning), времени и Event ID'
+    },
+    purpose: {
+      en: 'Turns raw noisy event logs into fast, reproducible root-cause timelines using `Get-WinEvent -FilterHashtable`.',
+      ru: 'Превращает шумные журналы в быструю хронологию причины сбоя с помощью `Get-WinEvent -FilterHashtable`.'
+    },
+    architecturalPosition: {
+      en: 'Step 5 of Event Logging: investigation & troubleshooting workflow (Level 5).',
+      ru: 'Шаг 5 журналирования: практическая диагностика и расследование инцидентов (Level 5).'
+    },
+    components: ['Get-WinEvent -FilterHashtable', 'Level 1 (Critical) / 2 (Error) / 3 (Warning)', 'Key IDs: 41 (Kernel-Power), 1000 (App Crash), 7031 (Service Crash)'],
+    fileLocations: ['PowerShell Console / Event Viewer'],
+    relatedNodeIds: ['ev-channels', 'svc-events'],
+    practiceCommands: [
+      {
+        id: 'ev-recent-errors',
+        title: { en: 'Recent Critical/Error events (System & Application, 24h)', ru: 'Критические ошибки System и Application за 24ч' },
+        command: 'Get-WinEvent -FilterHashtable @{LogName="System","Application"; Level=1,2; StartTime=(Get-Date).AddHours(-24)} -MaxEvents 12 -ErrorAction SilentlyContinue | Select-Object TimeCreated, LogName, Id, ProviderName | Format-Table -AutoSize',
+        shell: 'powershell',
+        explanation: {
+          en: 'Queries only Critical and Error events from the last 24 hours across System and Application logs.',
+          ru: 'Выводит только критические ошибки и сбои за последние 24 часа из журналов System и Application.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'Always prefer `Get-WinEvent -FilterHashtable` over legacy `Get-EventLog` — it filters server-side and supports modern Operational channels.',
+      ru: 'Всегда используйте `Get-WinEvent -FilterHashtable` вместо старого `Get-EventLog` — он быстрее и видит современные каналы Operational.'
+    },
+    enterpriseContext: {
+      en: 'Correlating `TimeCreated` across `System`, `Application`, and `Network/Firewall` logs is a superpower in Application Support.',
+      ru: 'Сопоставление времени `TimeCreated` между `System`, `Application` и сетевыми журналами — главный инструмент Application Support.'
+    }
+  },
+
+  // =========================================================================
+  // LEVEL 2/3 DEEP-DIVE: WINDOWS UPDATE & WINSXS (`parentId: 'fs-winsxs'`)
+  // =========================================================================
+  {
+    id: 'wu-service',
+    view: 'filesystem',
+    layer: 'filesystem',
+    parentId: 'fs-winsxs',
+    badge: '1 · Orchestration',
+    title: { en: '1. Windows Update Service (wuauserv) & BITS', ru: '1. Служба Windows Update (wuauserv) и BITS' },
+    shortSubtitle: {
+      en: 'Detects applicable KBs, coordinates background downloads (BITS/DO) & schedules installs',
+      ru: 'Определяет нужные обновления KB, управляет фоновой загрузкой (BITS) и планирует установку'
+    },
+    purpose: {
+      en: 'Scans the machine against Microsoft Update or corporate WSUS/Intune and downloads update payloads without saturating user bandwidth.',
+      ru: 'Сверяет установленные патчи с Microsoft Update или WSUS/Intune и скачивает пакеты в фоне без перегрузки канала.'
+    },
+    architecturalPosition: {
+      en: 'Step 1 of Windows Servicing: User-Mode services (`wuauserv`, `BITS`, `UsoSvc`) orchestrated by SCM.',
+      ru: 'Шаг 1 обслуживания Windows: службы User Mode (`wuauserv`, `BITS`, `UsoSvc`), управляемые SCM.'
+    },
+    components: ['wuauserv (Windows Update)', 'BITS (Background Intelligent Transfer)', 'UsoSvc (Update Orchestrator)'],
+    fileLocations: ['C:\\Windows\\System32\\wuaueng.dll', 'HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate'],
+    relatedNodeIds: ['wu-cache', 'system-services'],
+    practiceCommands: [
+      {
+        id: 'wu-services-check',
+        title: { en: 'Check Update & Servicing services status', ru: 'Статус служб обновлений и обслуживания' },
+        command: 'Get-Service wuauserv,BITS,TrustedInstaller,UsoSvc -ErrorAction SilentlyContinue | Format-Table Name, Status, StartType -AutoSize',
+        shell: 'powershell',
+        explanation: {
+          en: 'Verifies the status and startup type of all core Windows Update services (Trigger/Manual stop when idle is normal).',
+          ru: 'Проверяет статус и тип запуска служб обновлений (остановка в режиме ожидания — штатное поведение).'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'Note: `wuauserv` and `TrustedInstaller` are Manual/Trigger-Start services — seeing them "Stopped" when no update is running is completely normal.',
+      ru: 'Важно: `wuauserv` и `TrustedInstaller` запускаются по триггеру — их статус «Остановлена» в покое является нормой.'
+    },
+    enterpriseContext: {
+      en: 'Corporate networks point `wuauserv` to internal WSUS or Windows Update for Business (Intune) rings.',
+      ru: 'В корпоративных сетях `wuauserv` направляют на внутренний WSUS или кольца обновлений Windows Update for Business.'
+    }
+  },
+  {
+    id: 'wu-cache',
+    view: 'filesystem',
+    layer: 'filesystem',
+    parentId: 'fs-winsxs',
+    badge: '2 · Download Cache',
+    title: { en: '2. SoftwareDistribution Download Cache', ru: '2. Кэш загрузок SoftwareDistribution' },
+    shortSubtitle: {
+      en: 'Staging folder (C:\\Windows\\SoftwareDistribution) holding downloaded .cab/.msu files & DataStore.edb',
+      ru: 'Временное хранилище скачанных пакетов .cab/.msu и базы истории DataStore.edb'
+    },
+    purpose: {
+      en: 'Stores downloaded update packages and the local Windows Update scan database before CBS stages them into WinSxS.',
+      ru: 'Хранит загруженные пакеты обновлений и локальную базу сканирования до передачи их в CBS / WinSxS.'
+    },
+    architecturalPosition: {
+      en: 'Step 2 of Windows Servicing: temporary staging area inside `C:\\Windows\\SoftwareDistribution`.',
+      ru: 'Шаг 2 обслуживания Windows: буферная область внутри `C:\\Windows\\SoftwareDistribution`.'
+    },
+    components: ['SoftwareDistribution\\Download', 'SoftwareDistribution\\DataStore\\DataStore.edb'],
+    fileLocations: ['C:\\Windows\\SoftwareDistribution'],
+    relatedNodeIds: ['wu-service', 'wu-cbs', 'fs-windows'],
+    practiceCommands: [
+      {
+        id: 'wu-hotfix-list',
+        title: { en: 'List latest installed Windows HotFixes (KBs)', ru: 'Последние установленные обновления KB' },
+        command: 'Get-HotFix | Sort-Object InstalledOn -Descending | Select-Object -First 8 HotFixID, Description, InstalledOn | Format-Table -AutoSize',
+        shell: 'powershell',
+        explanation: {
+          en: 'Displays the most recently installed Windows security and cumulative updates with installation dates.',
+          ru: 'Показывает недавно установленные обновления безопасности и накопительные пакеты Windows с датами.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'Stuck downloads (`0x802400...`) often stem from a corrupted `SoftwareDistribution\\Download` cache.',
+      ru: 'Зависшие загрузки обновлений (`0x802400...`) часто связаны с повреждением кэша в `SoftwareDistribution\\Download`.'
+    },
+    enterpriseContext: {
+      en: 'Delivery Optimization (peer-to-peer LAN caching) reduces WAN bandwidth when dozens of office PCs patch simultaneously.',
+      ru: 'Оптимизация доставки (LAN-кэширование между ПК) экономит интернет-канал офиса при массовом обновлении.'
+    }
+  },
+  {
+    id: 'wu-cbs',
+    view: 'filesystem',
+    layer: 'filesystem',
+    parentId: 'fs-winsxs',
+    badge: '3 · Installer Engine',
+    title: { en: '3. CBS & TrustedInstaller', ru: '3. CBS и служба TrustedInstaller' },
+    shortSubtitle: {
+      en: 'Component-Based Servicing applies transactional OS updates & owns protected System32 files',
+      ru: 'Механизм CBS транзакционно обновляет компоненты ОС и владеет защищёнными файлами System32'
+    },
+    purpose: {
+      en: 'Executes atomic, rollback-capable installation of Windows updates, optional features, and language packs under the `TrustedInstaller` security principal.',
+      ru: 'Выполняет атомарную установку обновлений и компонентов ОС с возможностью отката от имени `TrustedInstaller`.'
+    },
+    architecturalPosition: {
+      en: 'Step 3 of Windows Servicing: `TrustedInstaller.exe` in `C:\\Windows\\servicing`, logging to `C:\\Windows\\Logs\\CBS\\CBS.log`.',
+      ru: 'Шаг 3 обслуживания: `TrustedInstaller.exe` в `C:\\Windows\\servicing`, журнал операций — `C:\\Windows\\Logs\\CBS\\CBS.log`.'
+    },
+    components: ['TrustedInstaller.exe', 'CBS (Component-Based Servicing)', 'Pending.xml (Reboot stage)', 'CBS.log'],
+    fileLocations: ['C:\\Windows\\servicing\\TrustedInstaller.exe', 'C:\\Windows\\Logs\\CBS\\CBS.log'],
+    relatedNodeIds: ['wu-cache', 'wu-winsxs', 'auth-srm-acl'],
+    practiceCommands: [
+      {
+        id: 'wu-pending-reboot',
+        title: { en: 'Check if Windows has a Pending Reboot flag', ru: 'Проверить флаг ожидания перезагрузки (Pending Reboot)' },
+        command: '[PSCustomObject]@{ CBS_RebootPending = (Test-Path "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Component Based Servicing\\RebootPending"); WU_RebootRequired = (Test-Path "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\WindowsUpdate\\Auto Update\\RebootRequired") }',
+        shell: 'powershell',
+        explanation: {
+          en: 'Read-only check of the two standard Registry flags indicating staged updates waiting for a reboot.',
+          ru: 'Безопасная проверка двух ключевых флагов реестра, показывающих, ждут ли обновления перезагрузки.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'When an update fails with `0x800f081f` or `0x80073701`, the exact missing manifest/package name is recorded in `C:\\Windows\\Logs\\CBS\\CBS.log`.',
+      ru: 'При ошибках обновлений `0x800f081f` или `0x80073701` точная причина и имя битого пакета всегда записаны в `CBS.log`.'
+    },
+    enterpriseContext: {
+      en: 'Explains why pending reboots block new MSI/server role installs until CBS finishes its offline commit phase.',
+      ru: 'Объясняет, почему незавершённый Pending Reboot блокирует установку новых ролей и MSI-пакетов до перезагрузки.'
+    }
+  },
+  {
+    id: 'wu-winsxs',
+    view: 'filesystem',
+    layer: 'filesystem',
+    parentId: 'fs-winsxs',
+    badge: '4 · Component Store',
+    title: { en: '4. WinSxS Component Store & NTFS Hardlinks', ru: '4. Хранилище WinSxS и жёсткие ссылки NTFS' },
+    shortSubtitle: {
+      en: 'Single source of truth for OS binaries — System32 files are NTFS hardlinks pointing here',
+      ru: 'Единое хранилище версий файлов ОС — файлы в System32 являются жёсткими ссылками NTFS сюда'
+    },
+    purpose: {
+      en: 'Stores versioned Windows components so updates can roll back safely, optional features install offline, and SFC can restore damaged files.',
+      ru: 'Хранит версии компонентов ОС для безопасного отката обновлений, установки функций и восстановления повреждённых файлов через SFC.'
+    },
+    architecturalPosition: {
+      en: 'Step 4 of Windows Servicing: `C:\\Windows\\WinSxS` — Explorer over-reports its size because it double-counts hardlinks.',
+      ru: 'Шаг 4 обслуживания: `C:\\Windows\\WinSxS` — Проводник завышает его размер, считая жёсткие ссылки дважды.'
+    },
+    components: ['WinSxS Component Store', 'NTFS Hardlinks (single physical copy)', 'Side-by-Side Manifests'],
+    fileLocations: ['C:\\Windows\\WinSxS'],
+    relatedNodeIds: ['wu-cbs', 'wu-repair', 'io-ntfs', 'fs-system32'],
+    practiceCommands: [
+      {
+        id: 'wu-hardlink-demo',
+        title: { en: 'Prove System32\\notepad.exe is a WinSxS hardlink', ru: 'Доказать, что файл в System32 — жёсткая ссылка на WinSxS' },
+        command: 'fsutil hardlink list C:\\Windows\\System32\\notepad.exe',
+        shell: 'cmd',
+        explanation: {
+          en: 'Shows multiple directory paths pointing to the exact same physical NTFS file data (no duplicated disk space).',
+          ru: 'Показывает несколько путей в разных папках, указывающих на один и тот же физический файл в NTFS.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'NEVER delete files manually from `WinSxS` — it destroys Windows Update and breaks `System32` via broken hardlinks.',
+      ru: 'НИКОГДА не удаляйте файлы из `WinSxS` вручную — это сломает Windows Update и системные файлы.'
+    },
+    enterpriseContext: {
+      en: 'Clean superseded components safely using `DISM /Online /Cleanup-Image /StartComponentCleanup` (admin) when disk space is tight.',
+      ru: 'Безопасная очистка устаревших версий выполняется только штатной командой `DISM /StartComponentCleanup`.'
+    }
+  },
+  {
+    id: 'wu-repair',
+    view: 'filesystem',
+    layer: 'filesystem',
+    parentId: 'fs-winsxs',
+    badge: '5 · Repair (SFC/DISM)',
+    title: { en: '5. Integrity Verification (DISM & SFC)', ru: '5. Восстановление целостности (DISM и SFC)' },
+    shortSubtitle: {
+      en: 'DISM repairs the WinSxS Component Store first → then SFC repairs System32 from WinSxS',
+      ru: 'Сначала DISM чинит хранилище WinSxS → затем SFC восстанавливает System32 из WinSxS'
+    },
+    purpose: {
+      en: 'Provides the official two-step Windows self-healing workflow when OS binaries or manifests become corrupted.',
+      ru: 'Обеспечивает официальную двухшаговую процедуру самовосстановления повреждённых файлов и манифестов Windows.'
+    },
+    architecturalPosition: {
+      en: 'Step 5 of Windows Servicing: **Order matters** — `DISM /RestoreHealth` repairs the source (`WinSxS`), then `sfc /scannow` fixes live files.',
+      ru: 'Шаг 5 обслуживания: **Порядок важен** — сначала `DISM /RestoreHealth` лечит эталон (`WinSxS`), затем `sfc /scannow` чинит живые файлы.'
+    },
+    components: ['DISM /CheckHealth /ScanHealth /RestoreHealth', 'sfc /scannow /verifyonly', 'CBS.log'],
+    fileLocations: ['C:\\Windows\\System32\\dism.exe', 'C:\\Windows\\System32\\sfc.exe', 'C:\\Windows\\Logs\\CBS\\CBS.log'],
+    relatedNodeIds: ['wu-winsxs', 'wu-cbs', 'boot-winre'],
+    practiceCommands: [
+      {
+        id: 'wu-cbs-tail',
+        title: { en: 'Read last 12 lines of CBS.log (read-only)', ru: 'Последние 12 строк журнала CBS.log' },
+        command: 'Get-Content C:\\Windows\\Logs\\CBS\\CBS.log -Tail 12 -ErrorAction SilentlyContinue',
+        shell: 'powershell',
+        explanation: {
+          en: 'Peeks at the latest Component-Based Servicing / SFC / DISM log entries without modifying anything.',
+          ru: 'Показывает последние записи журнала обслуживания CBS / SFC / DISM в режиме только чтения.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'Note: `DISM` and `sfc` require an elevated Administrator console; read-only inspection of `CBS.log` and `Get-HotFix` works without elevation.',
+      ru: 'Запуск `DISM` и `sfc` требует прав администратора, а чтение `CBS.log` и `Get-HotFix` работает безопасно без повышения прав.'
+    },
+    enterpriseContext: {
+      en: 'Standard Level 2/3 Windows troubleshooting sequence before ever considering an OS reinstall.',
+      ru: 'Стандартный инженерный протокол восстановления Windows до любых радикальных мер вроде переустановки ОС.'
     }
   },
 
@@ -3090,7 +3756,8 @@ export const WINDOWS_ARCH_NODES: WindowsArchNode[] = [
     id: 'fs-winsxs',
     view: 'filesystem',
     layer: 'filesystem',
-    badge: 'Servicing',
+    hasDrilldown: true,
+    badge: 'Servicing · Drill-down',
     title: { en: 'WinSxS & Windows Update', ru: 'WinSxS, servicing и SoftwareDistribution' },
     shortSubtitle: {
       en: 'Component Store (hardlinks), CBS servicing logs, and downloaded updates',

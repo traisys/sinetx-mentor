@@ -129,7 +129,10 @@ export type SubsystemLiveCheckKind =
   | 'networking'
   | 'memory'
   | 'storage'
-  | 'registry';
+  | 'registry'
+  | 'security'
+  | 'eventlog'
+  | 'updates';
 
 export const VALID_SUBSYSTEM_LIVE_CHECK_KINDS: readonly SubsystemLiveCheckKind[] = [
   'boot',
@@ -137,7 +140,10 @@ export const VALID_SUBSYSTEM_LIVE_CHECK_KINDS: readonly SubsystemLiveCheckKind[]
   'networking',
   'memory',
   'storage',
-  'registry'
+  'registry',
+  'security',
+  'eventlog',
+  'updates'
 ] as const;
 
 export function isValidSubsystemLiveCheckKind(value: unknown): value is SubsystemLiveCheckKind {

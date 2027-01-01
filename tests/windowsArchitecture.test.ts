@@ -195,4 +195,47 @@ describe('Windows Architecture Explorer data & AI Mentor context (Stage B)', () 
     expect(registry.sections.length).toBeGreaterThanOrEqual(2);
     expect(registry.rawSummaryText).toContain('Registry Hives Live Check');
   }, 30000);
+
+  it('includes Stage G deep-dives for Security (LSASS/ACL), Event Logging & ETW, and Windows Update & WinSxS', () => {
+    expect(getNodesForView('architecture', 'sec-lsass').map((n) => n.id)).toEqual([
+      'auth-winlogon',
+      'auth-lsass',
+      'auth-token',
+      'auth-uac',
+      'auth-srm-acl'
+    ]);
+    expect(getNodesForView('architecture', 'sec-event-audit').map((n) => n.id)).toEqual([
+      'ev-providers',
+      'ev-service',
+      'ev-channels',
+      'ev-storage',
+      'ev-triage'
+    ]);
+    expect(getNodesForView('filesystem', 'fs-winsxs').map((n) => n.id)).toEqual([
+      'wu-service',
+      'wu-cache',
+      'wu-cbs',
+      'wu-winsxs',
+      'wu-repair'
+    ]);
+  });
+
+  it('executes real read-only Live Checks for Security, EventLog, and Updates on this Windows host', async () => {
+    const [security, eventlog, updates] = await Promise.all([
+      runSubsystemLiveCheck('security'),
+      runSubsystemLiveCheck('eventlog'),
+      runSubsystemLiveCheck('updates')
+    ]);
+    expect(security.ok).toBe(true);
+    expect(security.sections.length).toBeGreaterThanOrEqual(2);
+    expect(security.rawSummaryText).toContain('Security (LSASS / Token / UAC) Live Check');
+
+    expect(eventlog.ok).toBe(true);
+    expect(eventlog.sections.length).toBeGreaterThanOrEqual(2);
+    expect(eventlog.rawSummaryText).toContain('Event Logging & ETW Live Check');
+
+    expect(updates.ok).toBe(true);
+    expect(updates.sections.length).toBeGreaterThanOrEqual(2);
+    expect(updates.rawSummaryText).toContain('Windows Update & WinSxS Live Check');
+  }, 30000);
 });

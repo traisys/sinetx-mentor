@@ -146,6 +146,24 @@ export const EN_TRANSLATIONS = {
   'winExplorer.liveCheck.registryTitle': 'Live Registry Hives Check — This PC',
   'winExplorer.liveCheck.registrySubtitle':
     'Inspect mounted kernel hive count, active ControlSet, OS build metadata, NTUSER.DAT size, and UAC EnableLUA state.',
+  'winExplorer.securityFlow.title': 'Security: LSASS, Access Tokens & ACL/UAC (Level 3)',
+  'winExplorer.securityFlow.note':
+    'Authentication and authorization pipeline: Winlogon → LSASS (SAM/Kerberos) → Access Token (SID/Groups) → UAC Split-Token → Kernel SRM & Object ACLs.',
+  'winExplorer.eventlogFlow.title': 'Event Logging & ETW Architecture (Level 3)',
+  'winExplorer.eventlogFlow.note':
+    'How Kernel/User ETW providers stream through EventLog (wevtsvc.dll) into System/Application/Security channels, .evtx files, and Get-WinEvent triage.',
+  'winExplorer.updatesFlow.title': 'Windows Update, CBS & WinSxS Servicing',
+  'winExplorer.updatesFlow.note':
+    'End-to-end servicing pipeline: wuauserv & BITS → SoftwareDistribution cache → CBS/TrustedInstaller → WinSxS hardlinks → DISM & SFC self-repair.',
+  'winExplorer.liveCheck.securityTitle': 'Live Security & Token Check — This PC',
+  'winExplorer.liveCheck.securitySubtitle':
+    'Inspect current user identity, Workgroup/Domain scope, token group count, LSASS status, session elevation, and UAC EnableLUA.',
+  'winExplorer.liveCheck.eventlogTitle': 'Live Event Log & 24h Errors Check — This PC',
+  'winExplorer.liveCheck.eventlogSubtitle':
+    'Inspect EventLog service health, System & Application channel sizes, 24h Critical/Error count, and top error providers.',
+  'winExplorer.liveCheck.updatesTitle': 'Live Windows Update & Servicing Check — This PC',
+  'winExplorer.liveCheck.updatesSubtitle':
+    'Inspect wuauserv/TrustedInstaller/BITS statuses, Pending Reboot registry flags, and latest installed HotFix KBs.',
   'winExplorer.relatedBadge': 'Related',
   'winExplorer.simplifiedModelNote':
     'Conceptual layered model for engineering navigation. Click any block to inspect components, commands, and cross-links; click L2 on Executive, Security, or Networking to drill down.',

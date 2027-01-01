@@ -222,6 +222,86 @@ $uacOn = if ($uac) { [int]$uac.EnableLUA -eq 1 } else { $true }
 } | ConvertTo-Json -Depth 3 -Compress
 `;
 
+const SECURITY_PROBE_SCRIPT = `
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+$ErrorActionPreference = 'SilentlyContinue'
+
+$cs = Get-CimInstance Win32_ComputerSystem
+$uac = Get-ItemProperty 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System'
+$id = [Security.Principal.WindowsIdentity]::GetCurrent()
+$principal = New-Object Security.Principal.WindowsPrincipal($id)
+$isElevated = $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+$lsass = Get-Process lsass -ErrorAction SilentlyContinue
+
+$userName = if ($id) { [string]$id.Name } else { "$env:USERDOMAIN\\$env:USERNAME" }
+$userSid = if ($id -and $id.User) { [string]$id.User.Value } else { 'Unknown' }
+$partOfDomain = if ($cs) { [bool]$cs.PartOfDomain } else { $false }
+$domainName = if ($cs) { [string]$cs.Domain } else { [string]$env:USERDOMAIN }
+$uacEnabled = if ($uac) { [int]$uac.EnableLUA -eq 1 } else { $true }
+$lsassRunning = [bool]($null -ne $lsass)
+$groupCount = if ($id -and $id.Groups) { [int]$id.Groups.Count } else { 0 }
+
+[PSCustomObject]@{
+  userName = $userName
+  userSid = $userSid
+  partOfDomain = $partOfDomain
+  domainName = $domainName
+  isElevated = [bool]$isElevated
+  uacEnabled = $uacEnabled
+  lsassRunning = $lsassRunning
+  groupCount = $groupCount
+} | ConvertTo-Json -Depth 3 -Compress
+`;
+
+const EVENTLOG_PROBE_SCRIPT = `
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+$ErrorActionPreference = 'SilentlyContinue'
+
+$svc = Get-Service EventLog
+$logs = @(Get-WinEvent -ListLog System,Application | ForEach-Object {
+  $mb = [math]::Round($_.FileSize / 1MB, 2)
+  [PSCustomObject]@{ name = [string]$_.LogName; records = [int]$_.RecordCount; sizeMb = [double]$mb }
+})
+
+$since = (Get-Date).AddHours(-24)
+$errs = @(Get-WinEvent -FilterHashtable @{LogName='System','Application'; Level=1,2; StartTime=$since} -MaxEvents 100 -ErrorAction SilentlyContinue)
+$topProviders = @($errs | Group-Object ProviderName | Sort-Object Count -Descending | Select-Object -First 3 | ForEach-Object {
+  [PSCustomObject]@{ provider = [string]$_.Name; count = [int]$_.Count }
+})
+
+$svcStatus = if ($svc) { [string]$svc.Status } else { 'Unknown' }
+
+[PSCustomObject]@{
+  serviceStatus = $svcStatus
+  logs = $logs
+  errors24h = [int]$errs.Count
+  topProviders = $topProviders
+} | ConvertTo-Json -Depth 4 -Compress
+`;
+
+const UPDATES_PROBE_SCRIPT = `
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+$ErrorActionPreference = 'SilentlyContinue'
+
+$svcs = @(Get-Service wuauserv,TrustedInstaller,BITS -ErrorAction SilentlyContinue | ForEach-Object {
+  [PSCustomObject]@{ name = [string]$_.Name; status = [string]$_.Status; startType = [string]$_.StartType }
+})
+
+$hotfixes = @(Get-HotFix | Sort-Object InstalledOn -Descending | Select-Object -First 4 | ForEach-Object {
+  $dt = if ($_.InstalledOn) { $_.InstalledOn.ToString('yyyy-MM-dd') } else { 'Unknown' }
+  [PSCustomObject]@{ id = [string]$_.HotFixID; desc = [string]$_.Description; date = $dt }
+})
+
+$cbsPending = Test-Path 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Component Based Servicing\\RebootPending'
+$wuPending = Test-Path 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\WindowsUpdate\\Auto Update\\RebootRequired'
+
+[PSCustomObject]@{
+  services = $svcs
+  hotfixes = $hotfixes
+  rebootPending = [bool]($cbsPending -or $wuPending)
+} | ConvertTo-Json -Depth 4 -Compress
+`;
+
 function toArray<T>(val: T | T[] | undefined | null): T[] {
   if (!val) return [];
   return Array.isArray(val) ? val : [val];
@@ -506,6 +586,176 @@ export async function runSubsystemLiveCheck(
         `OS (HKLM\\SOFTWARE): ${productName} ${displayVersion} (Build ${build})`,
         `Mounted Kernel Hives (Control\\hivelist): ${mountedHives} | Active ControlSet: 00${currentControlSet}`,
         `Current User Hive (NTUSER.DAT): ${ntuserMb} MB | UAC EnableLUA=${uacEnabled ? 1 : 0}`
+      ].join('\n');
+
+      return {
+        ok: true,
+        kind,
+        collectedAt,
+        durationMs: Date.now() - startedAt,
+        sections,
+        rawSummaryText
+      };
+    }
+
+    if (kind === 'security') {
+      const p = await execEncodedJson(SECURITY_PROBE_SCRIPT);
+      const userName = String(p.userName ?? 'Unknown');
+      const userSid = String(p.userSid ?? 'Unknown');
+      const partOfDomain = Boolean(p.partOfDomain);
+      const domainName = String(p.domainName ?? '');
+      const isElevated = Boolean(p.isElevated);
+      const uacEnabled = Boolean(p.uacEnabled);
+      const lsassRunning = Boolean(p.lsassRunning);
+      const groupCount = Number(p.groupCount ?? 0);
+
+      const sections: LiveCheckSection[] = [
+        {
+          title: { en: 'Current Access Token & Authority', ru: 'Текущий Access Token и подсистема' },
+          items: [
+            { label: `User: ${userName}`, tone: 'primary' },
+            {
+              label: partOfDomain ? `Domain: ${domainName}` : `Workgroup: ${domainName}`,
+              tone: 'secondary'
+            },
+            { label: `Token Groups: ${groupCount}`, tone: 'default' }
+          ]
+        },
+        {
+          title: { en: 'LSASS, Elevation & UAC', ru: 'LSASS, уровень прав и UAC' },
+          items: [
+            {
+              label: `LSASS: ${lsassRunning ? 'Running' : 'Not Detected'}`,
+              tone: lsassRunning ? 'success' : 'warning'
+            },
+            {
+              label: `Session: ${isElevated ? 'Elevated (High)' : 'Standard (Medium)'}`,
+              tone: isElevated ? 'warning' : 'success'
+            },
+            {
+              label: `UAC (EnableLUA): ${uacEnabled ? 'Enabled' : 'Disabled'}`,
+              tone: uacEnabled ? 'success' : 'warning'
+            }
+          ]
+        }
+      ];
+
+      const rawSummaryText = [
+        '--- Security (LSASS / Token / UAC) Live Check (Read-Only) ---',
+        `Identity: ${userName} | SID: ${userSid} | Token Groups: ${groupCount}`,
+        `Scope: ${partOfDomain ? 'Active Directory Domain' : 'Workgroup'} (${domainName})`,
+        `LSASS Running: ${lsassRunning} | Session Elevation: ${isElevated ? 'High (Elevated)' : 'Medium (Standard)'} | UAC EnableLUA=${uacEnabled ? 1 : 0}`
+      ].join('\n');
+
+      return {
+        ok: true,
+        kind,
+        collectedAt,
+        durationMs: Date.now() - startedAt,
+        sections,
+        rawSummaryText
+      };
+    }
+
+    if (kind === 'eventlog') {
+      const p = await execEncodedJson(EVENTLOG_PROBE_SCRIPT);
+      const serviceStatus = String(p.serviceStatus ?? 'Unknown');
+      const logs = toArray(
+        p.logs as Array<{ name: string; records: number; sizeMb: number }> | undefined
+      );
+      const errors24h = Number(p.errors24h ?? 0);
+      const topProviders = toArray(
+        p.topProviders as Array<{ provider: string; count: number }> | undefined
+      );
+
+      const sections: LiveCheckSection[] = [
+        {
+          title: { en: 'EventLog Service & Channels', ru: 'Служба EventLog и каналы' },
+          items: [
+            {
+              label: `EventLog: ${serviceStatus}`,
+              tone: serviceStatus.toLowerCase() === 'running' ? 'success' : 'error'
+            },
+            ...logs.map((l) => ({
+              label: `${l.name}: ${l.records.toLocaleString()} rec (${l.sizeMb} MB)`,
+              tone: 'primary' as const
+            }))
+          ]
+        },
+        {
+          title: { en: 'Last 24h Critical/Error Summary', ru: 'Ошибки (Critical/Error) за 24ч' },
+          items: [
+            {
+              label: `Errors (24h): ${errors24h}`,
+              tone: errors24h === 0 ? 'success' : errors24h > 15 ? 'warning' : 'secondary'
+            },
+            ...topProviders.map((tp) => ({
+              label: `${tp.provider}: ${tp.count}`,
+              tone: 'default' as const
+            }))
+          ]
+        }
+      ];
+
+      const rawSummaryText = [
+        '--- Event Logging & ETW Live Check (Read-Only) ---',
+        `EventLog Service: ${serviceStatus}`,
+        `Channels: ${logs.map((l) => `${l.name}=${l.records} records (${l.sizeMb}MB)`).join(', ')}`,
+        `Critical/Error events (last 24h, System+Application): ${errors24h}`,
+        `Top Error Providers: ${topProviders.map((tp) => `${tp.provider} (${tp.count})`).join(', ') || 'none'}`
+      ].join('\n');
+
+      return {
+        ok: true,
+        kind,
+        collectedAt,
+        durationMs: Date.now() - startedAt,
+        sections,
+        rawSummaryText
+      };
+    }
+
+    if (kind === 'updates') {
+      const p = await execEncodedJson(UPDATES_PROBE_SCRIPT);
+      const services = toArray(
+        p.services as Array<{ name: string; status: string; startType: string }> | undefined
+      );
+      const hotfixes = toArray(
+        p.hotfixes as Array<{ id: string; desc: string; date: string }> | undefined
+      );
+      const rebootPending = Boolean(p.rebootPending);
+
+      const sections: LiveCheckSection[] = [
+        {
+          title: { en: 'Servicing Services & Reboot State', ru: 'Службы обновлений и статус перезагрузки' },
+          items: [
+            ...services.map((s) => ({
+              label: `${s.name}: ${s.status} (${s.startType})`,
+              tone: s.status.toLowerCase() === 'running' ? ('success' as const) : ('default' as const)
+            })),
+            {
+              label: `Pending Reboot: ${rebootPending ? 'Yes' : 'No'}`,
+              tone: rebootPending ? 'warning' : 'success'
+            }
+          ]
+        },
+        {
+          title: { en: 'Latest Installed HotFixes (KBs)', ru: 'Последние установленные обновления (KB)' },
+          items:
+            hotfixes.length > 0
+              ? hotfixes.map((hf) => ({
+                  label: `${hf.id} (${hf.date})`,
+                  tone: 'primary' as const
+                }))
+              : [{ label: 'No HotFix records returned', tone: 'default' }]
+        }
+      ];
+
+      const rawSummaryText = [
+        '--- Windows Update & WinSxS Live Check (Read-Only) ---',
+        `Services: ${services.map((s) => `${s.name}=${s.status} (${s.startType})`).join(', ')}`,
+        `Pending Reboot Flag: ${rebootPending ? 'YES' : 'NO'}`,
+        `Latest KBs: ${hotfixes.map((hf) => `${hf.id} [${hf.desc}, ${hf.date}]`).join('; ') || 'none'}`
       ].join('\n');
 
       return {

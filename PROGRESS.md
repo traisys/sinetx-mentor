@@ -5,10 +5,10 @@
 | Field | Value |
 | --- | --- |
 | Project | `Mentorium` (`Mentorium — Intelligent IT Learning Studio`, previously `SiNETx Mentor`) |
-| Active milestone | `Stage F` — Core OS Internals (`Memory Management`, `Storage & NTFS`, `Registry Hives`) Level 3 Flows + Read-Only Live Checks |
-| Last verified milestone | `Stage F` local build verified (`typecheck` 0 errors, `23/23` targeted Vitest incl. all 7 real Windows read-only Live Checks, `verify:bundles` PASSED, real Electron Stage F smoke check `ok: true`, `0` console errors) |
-| Overall status | `Stage F` complete — ready for owner manual commit and transition to `Stage G` (`Security: LSASS & ACL/UAC`, `Event Logging & ETW`, `Windows Update & WinSxS`) |
-| Next concrete action | Owner interactive check & manual `git commit`, then begin `Stage G` |
+| Active milestone | `Stage G` — Security (`LSASS / Tokens / UAC / ACL`), `Event Logging & ETW`, and `Windows Update & WinSxS` Level 3 Deep-Dives + Live Checks |
+| Last verified milestone | `Stage G` local build verified (`typecheck` 0 errors, `25/25` targeted Vitest incl. all 10 real Windows read-only Live Checks, `verify:bundles` PASSED, real Electron Stage G smoke check `ok: true`, `0` console errors) |
+| Overall status | `Stage G` complete — 10 Windows subsystems now feature interactive functional flows + safe read-only Live Checks + AI Mentor interpretation |
+| Next concrete action | Owner interactive test (`npm.cmd start`) & manual `git commit`, then optional `v1.9.0` version bump & Windows NSIS/Portable packaging (`npm.cmd run dist`) |
 
 ## Completed Releases
 
