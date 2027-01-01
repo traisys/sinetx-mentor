@@ -5,10 +5,10 @@
 | Field | Value |
 | --- | --- |
 | Project | `Mentorium` (`Mentorium — Intelligent IT Learning Studio`, previously `SiNETx Mentor`) |
-| Active milestone | `Stage G` — Security (`LSASS / Tokens / UAC / ACL`), `Event Logging & ETW`, and `Windows Update & WinSxS` Level 3 Deep-Dives + Live Checks |
-| Last verified milestone | `Stage G` local build verified (`typecheck` 0 errors, `25/25` targeted Vitest incl. all 10 real Windows read-only Live Checks, `verify:bundles` PASSED, real Electron Stage G smoke check `ok: true`, `0` console errors) |
-| Overall status | `Stage G` complete — 10 Windows subsystems now feature interactive functional flows + safe read-only Live Checks + AI Mentor interpretation |
-| Next concrete action | Owner interactive test (`npm.cmd start`) & manual `git commit`, then optional `v1.9.0` version bump & Windows NSIS/Portable packaging (`npm.cmd run dist`) |
+| Active milestone | `v1.9.0` — 10 Deep-Dive Windows Subsystems (`Firewall`, `Boot`, `Services`, `Networking`, `Memory`, `Storage & NTFS`, `Registry`, `Security/LSASS`, `EventLog/ETW`, `Windows Update/WinSxS`) with Read-Only Live Checks & Soft Tinted UI |
+| Last verified milestone | `v1.9.0` local release verified (`typecheck` 0 errors, `34/34` targeted Vitest incl. all 10 real Windows Live Checks, `verify:bundles` PASSED, stamped `Mentorium.exe` `180.23 MB` + `Mentorium-Setup-1.9.0-x64.exe` `89.80 MB` & `Mentorium-Portable-1.9.0-x64.exe` `89.45 MB`) |
+| Overall status | `v1.9.0` packaged & verified — ready for owner manual commit and installation test |
+| Next concrete action | Owner interactive test of `Mentorium-Setup-1.9.0-x64.exe` / `Mentorium-Portable-1.9.0-x64.exe` and manual `git commit` |
 
 ## Completed Releases
 
@@ -24,7 +24,8 @@
 | `v1.7.0` | AI Mentor Wiki Glossary, Auto Chat History, Adaptive Memory & JSONL Export | **COMPLETE (Local Build Verified)** | `102` IPC channels/events, lazy `ai-mentor` chunk (`14.77 kB`), 18 built-in offline networking/Windows Wiki articles + SQLite `mentor_wiki_entries` & `mentor_chat_sessions`, one-click Save-to-Wiki from chat, auto-saved chat history with Continue-in-Chat, adaptive known-topics prompt memory, JSONL/JSON dataset export, full Markdown (`###`/`---`/`**`/`code`), `SiNETx-Mentor-Setup-1.7.0-x64.exe` & `SiNETx-Mentor-Portable-1.7.0-x64.exe` |
 | `v1.7.1`–`v1.7.4` | Media Store, PS Bridge, M-Icon & AUMID Fix | **COMPLETE (Committed)** | `142/142` Vitest (`30/30` files), `102` IPC channels/events, externalized `mentor-media/` JPEG store, Wiki screenshot preview, **Explain with AI Mentor** button in PowerShell Console, `M` app/installer icon, default Russian AI reply rule, Windows `AppUserModelId` fix |
 | `v1.7.5` | Rebrand to `Mentorium` (`Intelligent IT Learning Studio`) & Safe Data Migration | **COMPLETE (Committed)** | `143/143` Vitest (`30/30` files), `102` IPC channels/events, `com.bavanet.mentorium` AppID/AUMID, tri-color uppercase `MENTORIUM` TitleBar wordmark (`MENTOR` + `I` + `UM`), preserved `M` icon, non-destructive migration (`sinetx-mentor.sqlite` → `mentorium.sqlite` + `mentor-media/`), `Mentorium-Setup-1.7.5-x64.exe` & `Mentorium-Portable-1.7.5-x64.exe` |
-| `v1.8.0` | Stages A–E: `Studio Home`, Grouped `Live Lab` Hubs, Unified `Knowledge Hub`, `Windows Architecture Explorer` + `Network Explorer` + 4 Read-Only Live Checks & Contextual `AI Mentor` | **COMPLETE (Local Release Packaged)** | `30/30` targeted Vitest (incl. all 4 real Windows read-only Live Checks), `verify:bundles` PASSED, stamped `Mentorium.exe` (`180.23 MB`), `Mentorium-Setup-1.8.0-x64.exe` (`89.78 MB`) & `Mentorium-Portable-1.8.0-x64.exe` (`89.43 MB`) |
+| `v1.8.0` | Stages A–E: `Studio Home`, Grouped `Live Lab` Hubs, Unified `Knowledge Hub`, `Windows Architecture Explorer` + `Network Explorer` + 4 Read-Only Live Checks & Soft Tinted UI | **COMPLETE (Committed)** | `30/30` targeted Vitest, `verify:bundles` PASSED, `Mentorium-Setup-1.8.0-x64.exe` & `Mentorium-Portable-1.8.0-x64.exe` |
+| `v1.9.0` | Stages F–G: 6 New Windows Deep-Dives (`Memory`, `Storage & NTFS`, `Registry Hives`, `Security: LSASS/UAC/ACL`, `Event Logging & ETW`, `Windows Update & WinSxS`) — 10 Total Live Checks | **COMPLETE (Local Release Packaged)** | `34/34` targeted Vitest (all 10 real Windows read-only Live Checks), `verify:bundles` PASSED, stamped `Mentorium.exe` (`180.23 MB`), `Mentorium-Setup-1.9.0-x64.exe` (`89.80 MB`) & `Mentorium-Portable-1.9.0-x64.exe` (`89.45 MB`) |
 
 ## Open issues and blockers
 
