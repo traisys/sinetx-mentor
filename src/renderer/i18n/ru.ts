@@ -130,6 +130,24 @@ export const RU_TRANSLATIONS: TranslationDictionary = {
   'winExplorer.liveCheck.bootTitle': 'Живая проверка загрузки и WinRE — этот ПК',
   'winExplorer.liveCheck.bootSubtitle':
     'Режим UEFI/Secure Boot, стиль разметки системного диска (GPT), разделы EFI/Recovery и реальный Uptime ядра.',
+  'winExplorer.memoryFlow.title': 'Архитектура управления памятью (Уровень 3)',
+  'winExplorer.memoryFlow.note':
+    'Как Windows связывает виртуальную память с Working Set в RAM, кэшем Standby List, лимитом Commit и файлом подкачки pagefile.sys.',
+  'winExplorer.storageFlow.title': 'Стек хранения данных и NTFS (Уровень 3)',
+  'winExplorer.storageFlow.note':
+    'Послойный путь файлового I/O в ядре: I/O Manager (IRP) → Filter Manager (fltmgr/AV) → NTFS (ntfs.sys) → Volume Manager (BitLocker/VSS) → Диск и контроллер.',
+  'winExplorer.registryFlow.title': 'Кусты реестра и конфигурация Windows (Уровень 3)',
+  'winExplorer.registryFlow.note':
+    'Как логические ветки (HKLM/HKCU/HKCR) через диспетчер конфигурации ядра отображаются на файлы кустов в System32\\config и NTUSER.DAT.',
+  'winExplorer.liveCheck.memoryTitle': 'Живая проверка памяти и Pagefile — этот ПК',
+  'winExplorer.liveCheck.memorySubtitle':
+    'Реальная загрузка RAM, Commit Charge vs Commit Limit, файл подкачки pagefile.sys и топ процессов по Working Set.',
+  'winExplorer.liveCheck.storageTitle': 'Живая проверка дисков и NTFS — этот ПК',
+  'winExplorer.liveCheck.storageSubtitle':
+    'Физические диски (NVMe/SATA/Health), смонтированные тома NTFS/FAT со свободным местом и статус драйверов ядра.',
+  'winExplorer.liveCheck.registryTitle': 'Живая проверка кустов реестра — этот ПК',
+  'winExplorer.liveCheck.registrySubtitle':
+    'Число смонтированных кустов ядра, активный ControlSet, сборка ОС из HKLM, размер NTUSER.DAT и статус UAC EnableLUA.',
   'winExplorer.relatedBadge': 'Связь',
   'winExplorer.simplifiedModelNote':
     'Упрощённая послойная модель для инженерной навигации. Нажмите на любой блок для разбора компонентов и команд; нажмите L2 на Executive, Безопасности или Сети для погружения.',

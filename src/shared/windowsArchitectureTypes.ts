@@ -123,7 +123,29 @@ export interface FirewallLiveCheckSnapshot {
   error?: string;
 }
 
-export type SubsystemLiveCheckKind = 'boot' | 'services' | 'networking';
+export type SubsystemLiveCheckKind =
+  | 'boot'
+  | 'services'
+  | 'networking'
+  | 'memory'
+  | 'storage'
+  | 'registry';
+
+export const VALID_SUBSYSTEM_LIVE_CHECK_KINDS: readonly SubsystemLiveCheckKind[] = [
+  'boot',
+  'services',
+  'networking',
+  'memory',
+  'storage',
+  'registry'
+] as const;
+
+export function isValidSubsystemLiveCheckKind(value: unknown): value is SubsystemLiveCheckKind {
+  return (
+    typeof value === 'string' &&
+    (VALID_SUBSYSTEM_LIVE_CHECK_KINDS as readonly string[]).includes(value)
+  );
+}
 
 export interface LiveCheckMetricChip {
   label: string;

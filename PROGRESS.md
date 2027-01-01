@@ -5,10 +5,10 @@
 | Field | Value |
 | --- | --- |
 | Project | `Mentorium` (`Mentorium — Intelligent IT Learning Studio`, previously `SiNETx Mentor`) |
-| Active milestone | `v1.8.0` — Interactive Windows & Network Architecture Studio (`Studio Home`, `Windows Explorer`, `Network Explorer`, 4 Read-Only Live Checks, Unified `Knowledge Hub` & Grouped `Live Lab`) |
-| Last verified milestone | `v1.8.0` local release verified (`typecheck` 0 errors, `30/30` targeted Vitest incl. all 4 real Windows Live Checks, `verify:bundles` PASSED, stamped `Mentorium.exe` `180.23 MB` + `Mentorium-Setup-1.8.0-x64.exe` `89.78 MB` & `Mentorium-Portable-1.8.0-x64.exe` `89.43 MB`) |
-| Overall status | `v1.8.0` packaged & verified — ready for owner manual commit and installation test |
-| Next concrete action | Owner interactive test of `Mentorium-Setup-1.8.0-x64.exe` / `Mentorium-Portable-1.8.0-x64.exe` and manual `git commit` |
+| Active milestone | `Stage F` — Core OS Internals (`Memory Management`, `Storage & NTFS`, `Registry Hives`) Level 3 Flows + Read-Only Live Checks |
+| Last verified milestone | `Stage F` local build verified (`typecheck` 0 errors, `23/23` targeted Vitest incl. all 7 real Windows read-only Live Checks, `verify:bundles` PASSED, real Electron Stage F smoke check `ok: true`, `0` console errors) |
+| Overall status | `Stage F` complete — ready for owner manual commit and transition to `Stage G` (`Security: LSASS & ACL/UAC`, `Event Logging & ETW`, `Windows Update & WinSxS`) |
+| Next concrete action | Owner interactive check & manual `git commit`, then begin `Stage G` |
 
 ## Completed Releases
 

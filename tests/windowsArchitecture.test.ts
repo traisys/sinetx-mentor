@@ -152,4 +152,47 @@ describe('Windows Architecture Explorer data & AI Mentor context (Stage B)', () 
     expect(networking.sections.length).toBeGreaterThanOrEqual(2);
     expect(networking.rawSummaryText).toContain('Windows Networking Stack Live Check');
   }, 30000);
+
+  it('includes Stage F Level 3 deep-dives for Memory, Storage & NTFS, and Registry Hives', () => {
+    expect(getNodesForView('architecture', 'exec-mem').map((n) => n.id)).toEqual([
+      'mem-virtual',
+      'mem-workingset',
+      'mem-standby',
+      'mem-commit',
+      'mem-pagefile'
+    ]);
+    expect(getNodesForView('architecture', 'exec-io').map((n) => n.id)).toEqual([
+      'io-irp',
+      'io-fltmgr',
+      'io-ntfs',
+      'io-volmgr',
+      'io-disk'
+    ]);
+    expect(getNodesForView('architecture', 'exec-cfg').map((n) => n.id)).toEqual([
+      'reg-roots',
+      'reg-cm',
+      'reg-sys-hives',
+      'reg-user-hive',
+      'reg-policies'
+    ]);
+  });
+
+  it('executes real read-only Live Checks for Memory, Storage, and Registry on this Windows host', async () => {
+    const [memory, storage, registry] = await Promise.all([
+      runSubsystemLiveCheck('memory'),
+      runSubsystemLiveCheck('storage'),
+      runSubsystemLiveCheck('registry')
+    ]);
+    expect(memory.ok).toBe(true);
+    expect(memory.sections.length).toBeGreaterThanOrEqual(2);
+    expect(memory.rawSummaryText).toContain('Memory Management Live Check');
+
+    expect(storage.ok).toBe(true);
+    expect(storage.sections.length).toBeGreaterThanOrEqual(2);
+    expect(storage.rawSummaryText).toContain('Storage & NTFS Live Check');
+
+    expect(registry.ok).toBe(true);
+    expect(registry.sections.length).toBeGreaterThanOrEqual(2);
+    expect(registry.rawSummaryText).toContain('Registry Hives Live Check');
+  }, 30000);
 });

@@ -35,6 +35,7 @@ import {
 import type {
   FirewallLiveCheckSnapshot,
   LiveLabJumpTarget,
+  SubsystemLiveCheckKind,
   SubsystemLiveCheckSnapshot,
   WindowsArchNode,
   WindowsExplorerViewMode
@@ -42,6 +43,67 @@ import type {
 import { FirewallLiveCheckCard } from './FirewallLiveCheckCard';
 import { SubsystemLiveCheckCard } from './SubsystemLiveCheckCard';
 import { WindowsArchInspector } from './WindowsArchInspector';
+
+const SUBSYSTEM_FLOW_CONFIG: Record<
+  string,
+  {
+    kind: SubsystemLiveCheckKind;
+    flowTitleKey: string;
+    flowNoteKey: string;
+    liveTitleKey: string;
+    liveSubtitleKey: string;
+    arrowColor: string;
+  }
+> = {
+  'system-services': {
+    kind: 'services',
+    flowTitleKey: 'winExplorer.servicesFlow.title',
+    flowNoteKey: 'winExplorer.servicesFlow.note',
+    liveTitleKey: 'winExplorer.liveCheck.servicesTitle',
+    liveSubtitleKey: 'winExplorer.liveCheck.servicesSubtitle',
+    arrowColor: 'primary.main'
+  },
+  'networking-stack': {
+    kind: 'networking',
+    flowTitleKey: 'winExplorer.networkFlow.title',
+    flowNoteKey: 'winExplorer.networkFlow.note',
+    liveTitleKey: 'winExplorer.liveCheck.networkingTitle',
+    liveSubtitleKey: 'winExplorer.liveCheck.networkingSubtitle',
+    arrowColor: 'primary.main'
+  },
+  'phys-firmware': {
+    kind: 'boot',
+    flowTitleKey: 'winExplorer.bootFlow.title',
+    flowNoteKey: 'winExplorer.bootFlow.note',
+    liveTitleKey: 'winExplorer.liveCheck.bootTitle',
+    liveSubtitleKey: 'winExplorer.liveCheck.bootSubtitle',
+    arrowColor: 'warning.main'
+  },
+  'exec-mem': {
+    kind: 'memory',
+    flowTitleKey: 'winExplorer.memoryFlow.title',
+    flowNoteKey: 'winExplorer.memoryFlow.note',
+    liveTitleKey: 'winExplorer.liveCheck.memoryTitle',
+    liveSubtitleKey: 'winExplorer.liveCheck.memorySubtitle',
+    arrowColor: 'info.main'
+  },
+  'exec-io': {
+    kind: 'storage',
+    flowTitleKey: 'winExplorer.storageFlow.title',
+    flowNoteKey: 'winExplorer.storageFlow.note',
+    liveTitleKey: 'winExplorer.liveCheck.storageTitle',
+    liveSubtitleKey: 'winExplorer.liveCheck.storageSubtitle',
+    arrowColor: 'info.main'
+  },
+  'exec-cfg': {
+    kind: 'registry',
+    flowTitleKey: 'winExplorer.registryFlow.title',
+    flowNoteKey: 'winExplorer.registryFlow.note',
+    liveTitleKey: 'winExplorer.liveCheck.registryTitle',
+    liveSubtitleKey: 'winExplorer.liveCheck.registrySubtitle',
+    arrowColor: 'info.main'
+  }
+};
 
 export interface WindowsExplorerViewProps {
   resolvedTheme: ResolvedTheme;
@@ -108,6 +170,8 @@ export function WindowsExplorerView({
     [selectedNode]
   );
 
+  const activeFlowConfig = drillParentId ? SUBSYSTEM_FLOW_CONFIG[drillParentId] : undefined;
+
   // Sync structured context to AI Mentor whenever selection, level, or live snapshot changes
   useEffect(() => {
     if (!onContextChange) return;
@@ -115,9 +179,8 @@ export function WindowsExplorerView({
       drillParentId === 'sec-firewall' && liveFirewallSnapshot?.ok
         ? liveFirewallSnapshot.rawSummaryText
         : liveSubsystemSnapshot?.ok &&
-            ((drillParentId === 'phys-firmware' && liveSubsystemSnapshot.kind === 'boot') ||
-              (drillParentId === 'system-services' && liveSubsystemSnapshot.kind === 'services') ||
-              (drillParentId === 'networking-stack' && liveSubsystemSnapshot.kind === 'networking'))
+            activeFlowConfig &&
+            liveSubsystemSnapshot.kind === activeFlowConfig.kind
           ? liveSubsystemSnapshot.rawSummaryText
           : undefined;
 
@@ -134,6 +197,7 @@ export function WindowsExplorerView({
       liveCheckOutput: activeLiveOutput
     });
   }, [
+    activeFlowConfig,
     activeParentNode,
     currentLevel,
     drillParentId,
@@ -204,10 +268,13 @@ export function WindowsExplorerView({
 
   const handleAnalyzeSubsystemLiveCheck = (snap: SubsystemLiveCheckSnapshot) => {
     setLiveSubsystemSnapshot(snap);
-    const labelMap = {
+    const labelMap: Record<SubsystemLiveCheckKind, string> = {
       boot: language === 'ru' ? 'Boot & Recovery (Загрузка и восстановление)' : 'Boot & Recovery',
       services: language === 'ru' ? 'System Services & svchost (Службы Windows)' : 'System Services & svchost',
-      networking: language === 'ru' ? 'Windows Networking Stack (Сетевой стек)' : 'Windows Networking Stack'
+      networking: language === 'ru' ? 'Windows Networking Stack (Сетевой стек)' : 'Windows Networking Stack',
+      memory: language === 'ru' ? 'Memory Management (RAM, Commit, Pagefile)' : 'Memory Management',
+      storage: language === 'ru' ? 'Storage & NTFS (Диски, тома, драйверы)' : 'Storage & NTFS',
+      registry: language === 'ru' ? 'Registry Hives (Кусты реестра и политики)' : 'Registry Hives'
     };
     const prompt =
       language === 'ru'
@@ -574,8 +641,7 @@ export function WindowsExplorerView({
           {viewMode === 'architecture' &&
             activeParentNode &&
             activeParentNode.id !== 'sec-firewall' &&
-            activeParentNode.id !== 'system-services' &&
-            activeParentNode.id !== 'networking-stack' && (
+            !activeFlowConfig && (
               <Stack spacing={1.5}>
                 <Alert severity="info" variant="outlined" sx={{ py: 0.5 }}>
                   <Typography variant="body2" sx={{ fontWeight: 600 }}>
@@ -596,14 +662,14 @@ export function WindowsExplorerView({
               </Stack>
             )}
 
-          {viewMode === 'architecture' && activeParentNode?.id === 'system-services' && (
+          {activeParentNode && activeFlowConfig && (
             <Stack spacing={1.25}>
               <Alert severity="info" variant="outlined" sx={{ py: 0.5 }}>
                 <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                  {t('winExplorer.servicesFlow.title')}
+                  {t(activeFlowConfig.flowTitleKey as Parameters<typeof t>[0])}
                 </Typography>
                 <Typography variant="caption" color="text.secondary">
-                  {t('winExplorer.servicesFlow.note')}
+                  {t(activeFlowConfig.flowNoteKey as Parameters<typeof t>[0])}
                 </Typography>
               </Alert>
 
@@ -612,49 +678,16 @@ export function WindowsExplorerView({
                   {renderNodeCard(node, true)}
                   {idx < visibleNodes.length - 1 && (
                     <Box sx={{ display: 'flex', justifyContent: 'center', py: 0.2 }}>
-                      <ArrowDownwardIcon sx={{ fontSize: 16, color: 'primary.main' }} />
+                      <ArrowDownwardIcon sx={{ fontSize: 16, color: activeFlowConfig.arrowColor }} />
                     </Box>
                   )}
                 </Box>
               ))}
 
               <SubsystemLiveCheckCard
-                kind="services"
-                title={t('winExplorer.liveCheck.servicesTitle')}
-                subtitle={t('winExplorer.liveCheck.servicesSubtitle')}
-                resolvedTheme={resolvedTheme}
-                onLiveSnapshotChange={setLiveSubsystemSnapshot}
-                onAnalyzeWithMentor={handleAnalyzeSubsystemLiveCheck}
-              />
-            </Stack>
-          )}
-
-          {viewMode === 'architecture' && activeParentNode?.id === 'networking-stack' && (
-            <Stack spacing={1.25}>
-              <Alert severity="info" variant="outlined" sx={{ py: 0.5 }}>
-                <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                  {t('winExplorer.networkFlow.title')}
-                </Typography>
-                <Typography variant="caption" color="text.secondary">
-                  {t('winExplorer.networkFlow.note')}
-                </Typography>
-              </Alert>
-
-              {visibleNodes.map((node, idx) => (
-                <Box key={node.id}>
-                  {renderNodeCard(node, true)}
-                  {idx < visibleNodes.length - 1 && (
-                    <Box sx={{ display: 'flex', justifyContent: 'center', py: 0.2 }}>
-                      <ArrowDownwardIcon sx={{ fontSize: 16, color: 'primary.main' }} />
-                    </Box>
-                  )}
-                </Box>
-              ))}
-
-              <SubsystemLiveCheckCard
-                kind="networking"
-                title={t('winExplorer.liveCheck.networkingTitle')}
-                subtitle={t('winExplorer.liveCheck.networkingSubtitle')}
+                kind={activeFlowConfig.kind}
+                title={t(activeFlowConfig.liveTitleKey as Parameters<typeof t>[0])}
+                subtitle={t(activeFlowConfig.liveSubtitleKey as Parameters<typeof t>[0])}
                 resolvedTheme={resolvedTheme}
                 onLiveSnapshotChange={setLiveSubsystemSnapshot}
                 onAnalyzeWithMentor={handleAnalyzeSubsystemLiveCheck}
@@ -730,39 +763,6 @@ export function WindowsExplorerView({
                     )}
                   </Box>
                 ))}
-            </Stack>
-          )}
-
-          {viewMode === 'physical' && activeParentNode?.id === 'phys-firmware' && (
-            <Stack spacing={1.25}>
-              <Alert severity="info" variant="outlined" sx={{ py: 0.5 }}>
-                <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                  {t('winExplorer.bootFlow.title')}
-                </Typography>
-                <Typography variant="caption" color="text.secondary">
-                  {t('winExplorer.bootFlow.note')}
-                </Typography>
-              </Alert>
-
-              {visibleNodes.map((node, idx) => (
-                <Box key={node.id}>
-                  {renderNodeCard(node, true)}
-                  {idx < visibleNodes.length - 1 && (
-                    <Box sx={{ display: 'flex', justifyContent: 'center', py: 0.2 }}>
-                      <ArrowDownwardIcon sx={{ fontSize: 16, color: 'warning.main' }} />
-                    </Box>
-                  )}
-                </Box>
-              ))}
-
-              <SubsystemLiveCheckCard
-                kind="boot"
-                title={t('winExplorer.liveCheck.bootTitle')}
-                subtitle={t('winExplorer.liveCheck.bootSubtitle')}
-                resolvedTheme={resolvedTheme}
-                onLiveSnapshotChange={setLiveSubsystemSnapshot}
-                onAnalyzeWithMentor={handleAnalyzeSubsystemLiveCheck}
-              />
             </Stack>
           )}
 

@@ -128,6 +128,24 @@ export const EN_TRANSLATIONS = {
   'winExplorer.liveCheck.bootTitle': 'Live Boot & Recovery Check — This PC',
   'winExplorer.liveCheck.bootSubtitle':
     'Inspect UEFI/Secure Boot mode, system disk GPT style, EFI & Recovery partitions, and kernel Last Boot / Uptime.',
+  'winExplorer.memoryFlow.title': 'Memory Management Architecture (Level 3)',
+  'winExplorer.memoryFlow.note':
+    'How Windows maps Virtual Address Space into Working Set RAM, reclaimable Standby cache, Commit Charge vs Commit Limit, and pagefile.sys.',
+  'winExplorer.storageFlow.title': 'Storage & NTFS I/O Stack (Level 3)',
+  'winExplorer.storageFlow.note':
+    'Layered kernel storage path: I/O Manager (IRP) → Filter Manager (fltmgr/AV) → NTFS (ntfs.sys) → Volume Manager (volmgr/BitLocker) → Disk & NVMe/AHCI.',
+  'winExplorer.registryFlow.title': 'Windows Registry Hives & Configuration (Level 3)',
+  'winExplorer.registryFlow.note':
+    'How logical root keys (HKLM/HKCU/HKCR) map through Kernel Configuration Manager to physical hive files in System32\\config and NTUSER.DAT.',
+  'winExplorer.liveCheck.memoryTitle': 'Live Memory & Pagefile Check — This PC',
+  'winExplorer.liveCheck.memorySubtitle':
+    'Inspect real physical RAM usage, Commit Charge vs Commit Limit, pagefile.sys allocation, and top processes by Working Set.',
+  'winExplorer.liveCheck.storageTitle': 'Live Storage & NTFS Check — This PC',
+  'winExplorer.liveCheck.storageSubtitle':
+    'Inspect physical disks (NVMe/SATA/Health), mounted NTFS/FAT volumes with free space, and core storage kernel drivers.',
+  'winExplorer.liveCheck.registryTitle': 'Live Registry Hives Check — This PC',
+  'winExplorer.liveCheck.registrySubtitle':
+    'Inspect mounted kernel hive count, active ControlSet, OS build metadata, NTUSER.DAT size, and UAC EnableLUA state.',
   'winExplorer.relatedBadge': 'Related',
   'winExplorer.simplifiedModelNote':
     'Conceptual layered model for engineering navigation. Click any block to inspect components, commands, and cross-links; click L2 on Executive, Security, or Networking to drill down.',

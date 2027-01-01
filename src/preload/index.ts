@@ -18,6 +18,7 @@ import {
   validateHttpUrl
 } from '../shared/httpParsers';
 import { IPC_CHANNELS, IPC_EVENTS } from '../shared/ipcChannels';
+import { isValidSubsystemLiveCheckKind } from '../shared/windowsArchitectureTypes';
 import { parsePortSpec, validateHostOrIp } from '../shared/networkParsers';
 import type {
   PingStreamEvent,
@@ -568,7 +569,7 @@ const api: BavaApi = {
   },
   runFirewallLiveCheck: () => ipcRenderer.invoke(IPC_CHANNELS.winExplorerFirewallCheck),
   runSubsystemLiveCheck: (kind) => {
-    if (kind !== 'boot' && kind !== 'services' && kind !== 'networking') {
+    if (!isValidSubsystemLiveCheckKind(kind)) {
       return Promise.reject(new Error('Invalid subsystem live check kind.'));
     }
     return ipcRenderer.invoke(IPC_CHANNELS.winExplorerLiveCheck, kind);

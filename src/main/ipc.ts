@@ -97,6 +97,7 @@ import type {
 } from '../shared/topologyTypes';
 import { createPendingDiagnostics } from '../shared/diagnostics';
 import { IPC_CHANNELS, IPC_EVENTS } from '../shared/ipcChannels';
+import { isValidSubsystemLiveCheckKind } from '../shared/windowsArchitectureTypes';
 import { THEME_COLORS } from '../shared/themeColors';
 import { APP_VERSION } from '../shared/types';
 import type {
@@ -1460,7 +1461,7 @@ export function registerIpcHandlers(getWindow: () => BrowserWindow | null): void
   // Stage C & E: Windows Architecture Explorer on-demand read-only Live Checks
   ipcMain.handle(IPC_CHANNELS.winExplorerFirewallCheck, async () => runFirewallLiveCheck());
   ipcMain.handle(IPC_CHANNELS.winExplorerLiveCheck, async (_event, kind: unknown) => {
-    if (kind !== 'boot' && kind !== 'services' && kind !== 'networking') {
+    if (!isValidSubsystemLiveCheckKind(kind)) {
       throw new Error('Invalid subsystem live check kind.');
     }
     return runSubsystemLiveCheck(kind);

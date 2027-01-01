@@ -1805,7 +1805,8 @@ export const WINDOWS_ARCH_NODES: WindowsArchNode[] = [
     view: 'architecture',
     layer: 'kernel-mode',
     parentId: 'nt-executive',
-    badge: 'Executive',
+    hasDrilldown: true,
+    badge: 'Level 3 · Drill-down',
     title: { en: 'Memory Manager', ru: 'Диспетчер памяти (Memory Manager)' },
     shortSubtitle: {
       en: 'Virtual memory, Working Set, Commit Charge, Paging & pagefile.sys',
@@ -1848,7 +1849,8 @@ export const WINDOWS_ARCH_NODES: WindowsArchNode[] = [
     view: 'architecture',
     layer: 'kernel-mode',
     parentId: 'nt-executive',
-    badge: 'Executive',
+    hasDrilldown: true,
+    badge: 'Level 3 · Drill-down',
     title: { en: 'I/O Manager & File Systems', ru: 'Диспетчер ввода-вывода (I/O) и NTFS' },
     shortSubtitle: {
       en: 'I/O Request Packets (IRP), File System drivers (ntfs.sys), Storage stack',
@@ -1891,7 +1893,8 @@ export const WINDOWS_ARCH_NODES: WindowsArchNode[] = [
     view: 'architecture',
     layer: 'kernel-mode',
     parentId: 'nt-executive',
-    badge: 'Registry',
+    hasDrilldown: true,
+    badge: 'Level 3 · Drill-down',
     title: { en: 'Configuration Manager (Registry)', ru: 'Диспетчер конфигурации (Реестр)' },
     shortSubtitle: {
       en: 'Hierarchical OS & app settings stored in binary Registry Hives',
@@ -1934,6 +1937,677 @@ export const WINDOWS_ARCH_NODES: WindowsArchNode[] = [
     enterpriseContext: {
       en: 'Group Policy (GPO) and MDM policies ultimately apply most Windows configurations by writing structured registry keys.',
       ru: 'Групповые политики (GPO) и MDM применяют большинство настроек корпоративных ПК именно через ключи реестра.'
+    }
+  },
+
+  // =========================================================================
+  // LEVEL 3 DEEP-DIVE: MEMORY MANAGEMENT (`parentId: 'exec-mem'`)
+  // =========================================================================
+  {
+    id: 'mem-virtual',
+    view: 'architecture',
+    layer: 'kernel-mode',
+    parentId: 'exec-mem',
+    badge: '1 · Virtual Space',
+    title: { en: '1. Virtual Address Space (User / Kernel)', ru: '1. Виртуальное адресное пространство' },
+    shortSubtitle: {
+      en: 'Every 64-bit process sees its own private virtual memory mapped by CPU MMU & Page Tables',
+      ru: 'Каждый 64-битный процесс видит свою изолированную виртуальную память через MMU и таблицы страниц'
+    },
+    purpose: {
+      en: 'Isolates processes from each other and lets apps allocate large contiguous address ranges regardless of physical RAM fragmentation.',
+      ru: 'Изолирует процессы друг от друга и позволяет выделять большие диапазоны адресов независимо от фрагментации физической RAM.'
+    },
+    architecturalPosition: {
+      en: 'Step 1 of Windows Memory Management: bridges process memory allocations (`VirtualAlloc`) to hardware Page Tables.',
+      ru: 'Шаг 1 управления памятью Windows: связывает запросы процессов (`VirtualAlloc`) с аппаратными таблицами страниц CPU.'
+    },
+    components: ['Virtual Address Space (128 TB on x64)', 'CPU MMU & TLB', 'Page Tables', 'Kernel Pool (Paged / Non-Paged)'],
+    fileLocations: ['C:\\Windows\\System32\\ntoskrnl.exe'],
+    relatedNodeIds: ['mem-workingset', 'exec-proc', 'syscall-boundary'],
+    practiceCommands: [
+      {
+        id: 'mem-virt-os',
+        title: { en: 'Inspect total physical & virtual memory (CIM)', ru: 'Общая физическая и виртуальная память (CIM)' },
+        command: 'Get-CimInstance Win32_OperatingSystem | Select-Object @{N="TotalRAM_GB";E={[math]::Round($_.TotalVisibleMemorySize/1MB,2)}}, @{N="FreeRAM_GB";E={[math]::Round($_.FreePhysicalMemory/1MB,2)}}, @{N="TotalVirtual_GB";E={[math]::Round($_.TotalVirtualMemorySize/1MB,2)}}, @{N="FreeVirtual_GB";E={[math]::Round($_.FreeVirtualMemory/1MB,2)}}',
+        shell: 'powershell',
+        explanation: {
+          en: 'Compares physical RAM against total virtual memory (Commit Limit = RAM + Pagefile).',
+          ru: 'Сравнивает физическую RAM с общим объёмом виртуальной памяти (Commit Limit = RAM + Pagefile).'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'Virtual size can vastly exceed physical RAM without being a leak — reserved pages cost no RAM until committed and touched.',
+      ru: 'Большой размер зарезервированной виртуальной памяти сам по себе не является утечкой, пока страницы не зафиксированы (Committed).'
+    },
+    enterpriseContext: {
+      en: 'Fundamental for understanding why 64-bit servers rarely run out of address space, yet can still hit Non-Paged Pool or Commit limits.',
+      ru: 'Объясняет, почему 64-битные серверы не упираются в адресное пространство, но могут упираться в Commit или Non-Paged Pool.'
+    }
+  },
+  {
+    id: 'mem-workingset',
+    view: 'architecture',
+    layer: 'user-mode',
+    parentId: 'exec-mem',
+    badge: '2 · Active RAM',
+    title: { en: '2. Working Set & Private Bytes', ru: '2. Working Set и Private Bytes' },
+    shortSubtitle: {
+      en: 'Working Set = pages currently in RAM; Private Bytes = process-exclusive committed memory',
+      ru: 'Working Set — страницы процесса прямо сейчас в RAM; Private Bytes — его личная зафиксированная память'
+    },
+    purpose: {
+      en: 'Tracks which virtual pages of a process are actively resident in physical RAM (Working Set) versus exclusively owned by that process (Private Bytes).',
+      ru: 'Показывает, какая часть памяти процесса реально находится в физической RAM (Working Set), а какая принадлежит только ему (Private Bytes).'
+    },
+    architecturalPosition: {
+      en: 'Step 2 of Memory Management: what Task Manager shows in the Memory column (Active Private Working Set).',
+      ru: 'Шаг 2 управления памятью: именно Active Private Working Set отображается в Диспетчере задач.'
+    },
+    components: ['Working Set (Total / Private / Shareable)', 'Private Bytes (Commit)', 'Shared DLL pages'],
+    fileLocations: ['Task Manager / Resource Monitor / Process Explorer'],
+    relatedNodeIds: ['mem-virtual', 'mem-standby', 'mem-commit'],
+    practiceCommands: [
+      {
+        id: 'mem-ws-top',
+        title: { en: 'Top 10 processes by Working Set & Private Memory', ru: 'Топ-10 процессов по Working Set и Private Memory' },
+        command: 'Get-Process | Sort-Object WorkingSet64 -Descending | Select-Object -First 10 Name, Id, @{N="WorkingSet_MB";E={[math]::Round($_.WorkingSet64/1MB,1)}}, @{N="Private_MB";E={[math]::Round($_.PrivateMemorySize64/1MB,1)}} | Format-Table -AutoSize',
+        shell: 'powershell',
+        explanation: {
+          en: 'Compares resident RAM (Working Set) with private committed bytes for the top 10 processes.',
+          ru: 'Сравнивает резидентную память (Working Set) и личную зафиксированную память (Private) для топ-10 процессов.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'Steady, unbounded growth in `Private Bytes` over hours is the true signature of a memory leak.',
+      ru: 'Непрерывный рост `Private Bytes` часами — главный признак настоящей утечки памяти в приложении.'
+    },
+    enterpriseContext: {
+      en: 'In Application Support, comparing Working Set vs Private Bytes tells you whether a service is leaking memory or just holding shared DLLs.',
+      ru: 'В Application Support сравнение Working Set и Private Bytes позволяет быстро отличить реальную утечку от кэша или общих DLL.'
+    }
+  },
+  {
+    id: 'mem-standby',
+    view: 'architecture',
+    layer: 'kernel-mode',
+    parentId: 'exec-mem',
+    badge: '3 · Cache / Standby',
+    title: { en: '3. Standby List & System File Cache', ru: '3. Standby List и системный файловый кэш' },
+    shortSubtitle: {
+      en: 'Unused RAM repurposed as instant-reclaimable cache — "Free RAM is wasted RAM"',
+      ru: 'Свободная RAM используется под быстрый кэш и мгновенно отдаётся приложениям при первом запросе'
+    },
+    purpose: {
+      en: 'Keeps recently closed app data and disk files in physical RAM (Standby List) so reopening files/apps is instant without hitting SSD/HDD.',
+      ru: 'Сохраняет недавно использованные файлы и страницы в RAM (Standby List), чтобы повторный запуск программ не ждал диск.'
+    },
+    architecturalPosition: {
+      en: 'Step 3 of Memory Management: counts as **Available** memory, NOT as memory pressure.',
+      ru: 'Шаг 3 управления памятью: Standby List входит в **Доступную (Available)** память и НЕ является утечкой.'
+    },
+    components: ['Standby Page List', 'Modified Page List', 'Cache Manager', 'SuperFetch / SysMain'],
+    fileLocations: ['Resource Monitor → Memory → Standby / Cached'],
+    relatedNodeIds: ['mem-workingset', 'mem-commit', 'exec-io'],
+    practiceCommands: [
+      {
+        id: 'mem-cache-perf',
+        title: { en: 'Inspect Available & Cached RAM counters', ru: 'Счётчики доступной и кэшированной RAM' },
+        command: 'Get-CimInstance Win32_PerfFormattedData_PerfOS_Memory | Select-Object AvailableMBytes, CacheBytes, PoolPagedBytes, PoolNonpagedBytes',
+        shell: 'powershell',
+        explanation: {
+          en: 'Reads live Windows Memory Manager performance counters including Available MB and Kernel Pools.',
+          ru: 'Считывает живые счётчики диспетчера памяти: доступная RAM (МБ), кэш и пулы ядра.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'Seeing only 500 MB "Free" while "Available (Standby)" is 8 GB is completely healthy — Windows intentionally caches data in idle RAM.',
+      ru: 'Если «Свободно» всего 500 МБ, но «Доступно (Standby)» 8 ГБ — это абсолютно нормальная работа Windows.'
+    },
+    enterpriseContext: {
+      en: 'Prevents false-positive monitoring alerts when junior admins confuse Standby cache with memory exhaustion.',
+      ru: 'Помогает избегать ложных тревог мониторинга, когда Standby-кэш принимают за нехватку оперативной памяти.'
+    }
+  },
+  {
+    id: 'mem-commit',
+    view: 'architecture',
+    layer: 'kernel-mode',
+    parentId: 'exec-mem',
+    badge: '4 · Commit Limit',
+    title: { en: '4. Commit Charge & Commit Limit', ru: '4. Commit Charge и Commit Limit' },
+    shortSubtitle: {
+      en: 'Total memory promised by Windows to processes vs maximum backing (RAM + Pagefile)',
+      ru: 'Общий объём памяти, обещанный ОС процессам, против максимума (RAM + файл подкачки)'
+    },
+    purpose: {
+      en: 'Guarantees that every committed byte has backing storage either in physical RAM or in `pagefile.sys`.',
+      ru: 'Гарантирует, что каждый зафиксированный байт обеспечен местом либо в физической RAM, либо в `pagefile.sys`.'
+    },
+    architecturalPosition: {
+      en: 'Step 4 of Memory Management: when Commit Charge hits Commit Limit, new allocations fail (`OutOfMemory`) even if RAM is not 100% full.',
+      ru: 'Шаг 4 управления памятью: при достижении Commit Limit новые запросы памяти падают с ошибкой, даже если RAM занята не на 100%.'
+    },
+    components: ['Commit Charge (Committed Bytes)', 'Commit Limit (RAM + Pagefile)', 'Virtual Memory Allocation'],
+    fileLocations: ['Task Manager → Performance → Memory → Committed'],
+    relatedNodeIds: ['mem-workingset', 'mem-pagefile'],
+    practiceCommands: [
+      {
+        id: 'mem-commit-check',
+        title: { en: 'Check Committed vs Commit Limit (GB)', ru: 'Проверить Commit Charge и Commit Limit (ГБ)' },
+        command: '$m = Get-CimInstance Win32_PerfFormattedData_PerfOS_Memory; [PSCustomObject]@{ Committed_GB = [math]::Round($m.CommittedBytes/1GB,2); CommitLimit_GB = [math]::Round($m.CommitLimit/1GB,2); PercentCommitted = $m.PercentCommittedBytesInUse }',
+        shell: 'powershell',
+        explanation: {
+          en: 'Shows exact Committed GB, Commit Limit GB, and percentage of Commit Limit currently in use.',
+          ru: 'Показывает точный объём Committed (ГБ), Commit Limit (ГБ) и процент заполнения лимита.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'If `PercentCommittedBytesInUse` exceeds 85–90%, apps crash with `STATUS_COMMITMENT_LIMIT` — check for leaking apps or disabled pagefile.',
+      ru: 'Если `PercentCommittedBytesInUse` выше 85–90%, программы падают из-за нехватки Commit — ищите утечку или проверьте pagefile.'
+    },
+    enterpriseContext: {
+      en: 'Monitoring `PercentCommittedBytesInUse` on servers is far more reliable than looking at raw RAM % alone.',
+      ru: 'Мониторинг `PercentCommittedBytesInUse` на серверах гораздо точнее отражает реальный риск OOM, чем просто % RAM.'
+    }
+  },
+  {
+    id: 'mem-pagefile',
+    view: 'architecture',
+    layer: 'kernel-mode',
+    parentId: 'exec-mem',
+    badge: '5 · Paging / Disk',
+    title: { en: '5. Pagefile (pagefile.sys) & Paging', ru: '5. Файл подкачки (pagefile.sys) и подкачка' },
+    shortSubtitle: {
+      en: 'Disk-backed overflow for cold private pages, expands Commit Limit & stores BSOD crash dumps',
+      ru: 'Дисковое расширение Commit Limit для редко используемых страниц и сохранения дампов BSOD'
+    },
+    purpose: {
+      en: 'Allows Windows to move inactive private memory pages to disk so active workloads keep RAM, and provides space for kernel crash dumps.',
+      ru: 'Позволяет выгружать неактивные страницы на диск, освобождая RAM для активных задач, и служит для записи дампов BSOD.'
+    },
+    architecturalPosition: {
+      en: 'Step 5 of Memory Management: bridges Kernel Memory Manager to NTFS storage (`C:\\pagefile.sys`).',
+      ru: 'Шаг 5 управления памятью: соединяет диспетчер памяти ядра с дисковым хранилищем (`C:\\pagefile.sys`).'
+    },
+    components: ['pagefile.sys', 'swapfile.sys', 'Hard Page Faults', 'Crash Dump backing'],
+    fileLocations: ['C:\\pagefile.sys', 'HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Memory Management'],
+    relatedNodeIds: ['mem-commit', 'fs-pagefile', 'exec-io'],
+    practiceCommands: [
+      {
+        id: 'mem-pf-usage',
+        title: { en: 'Inspect live Pagefile allocation & peak usage', ru: 'Размер и пиковое использование pagefile.sys' },
+        command: 'Get-CimInstance Win32_PageFileUsage | Select-Object Name, AllocatedBaseSize, CurrentUsage, PeakUsage | Format-Table -AutoSize',
+        shell: 'powershell',
+        explanation: {
+          en: 'Displays allocated size, current usage, and peak usage (in MB) of each active pagefile.',
+          ru: 'Показывает выделенный размер, текущее и пиковое использование (в МБ) файла подкачки.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'Keep system-managed pagefile enabled even with 32–64 GB RAM; disabling it shrinks Commit Limit and breaks crash dumps.',
+      ru: 'Оставляйте файл подкачки по выбору системы даже при 32–64 ГБ RAM — отключение режет Commit Limit и ломает дампы BSOD.'
+    },
+    enterpriseContext: {
+      en: 'Sustained high Hard Page Faults/sec indicates true RAM starvation requiring a hardware upgrade or workload tuning.',
+      ru: 'Постоянно высокие Hard Page Faults/sec — чёткий признак реальной нехватки физической RAM на сервере.'
+    }
+  },
+
+  // =========================================================================
+  // LEVEL 3 DEEP-DIVE: STORAGE & NTFS (`parentId: 'exec-io'`)
+  // =========================================================================
+  {
+    id: 'io-irp',
+    view: 'architecture',
+    layer: 'kernel-mode',
+    parentId: 'exec-io',
+    badge: '1 · I/O Manager',
+    title: { en: '1. File API & I/O Manager (IRP)', ru: '1. Файловый API и I/O Manager (IRP)' },
+    shortSubtitle: {
+      en: 'Translates CreateFile / ReadFile / WriteFile syscalls into Kernel I/O Request Packets',
+      ru: 'Преобразует системные вызовы CreateFile / ReadFile / WriteFile в ядерные пакеты IRP'
+    },
+    purpose: {
+      en: 'Provides a single uniform asynchronous I/O pipeline for files, disks, pipes, and devices across Windows.',
+      ru: 'Обеспечивает единый асинхронный конвейер ввода-вывода для файлов, дисков, каналов и устройств в Windows.'
+    },
+    architecturalPosition: {
+      en: 'Step 1 of the Storage & File System stack inside `ntoskrnl.exe`.',
+      ru: 'Шаг 1 стека хранения и файловых систем внутри `ntoskrnl.exe`.'
+    },
+    components: ['I/O Manager', 'IRP (I/O Request Packet)', 'File Objects & Handles'],
+    fileLocations: ['C:\\Windows\\System32\\ntoskrnl.exe'],
+    relatedNodeIds: ['io-fltmgr', 'syscall-boundary', 'win-api'],
+    practiceCommands: [
+      {
+        id: 'io-disk-perf',
+        title: { en: 'Inspect live disk queue & read/write throughput', ru: 'Очередь диска и скорость чтения/записи' },
+        command: 'Get-CimInstance Win32_PerfFormattedData_PerfDisk_LogicalDisk | Where-Object {$_.Name -ne "_Total"} | Select-Object Name, CurrentDiskQueueLength, DiskReadsPersec, DiskWritesPersec | Format-Table -AutoSize',
+        shell: 'powershell',
+        explanation: {
+          en: 'Reads real-time I/O queue depth and read/write operations per second for each logical disk.',
+          ru: 'Показывает текущую длину очереди диска и число операций чтения/записи в секунду по каждому логическому диску.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'High `CurrentDiskQueueLength` (>2 per spindle/NVMe queue) with slow apps signals I/O saturation or a failing drive.',
+      ru: 'Высокая очередь диска (`CurrentDiskQueueLength`) при торможении программ указывает на перегрузку или деградацию накопителя.'
+    },
+    enterpriseContext: {
+      en: 'Understanding IRPs explains how Process Monitor sees every single file open, read, write, and `ACCESS DENIED` result.',
+      ru: 'Понимание IRP объясняет, как Process Monitor перехватывает каждое открытие, чтение, запись и ошибку доступа к файлам.'
+    }
+  },
+  {
+    id: 'io-fltmgr',
+    view: 'architecture',
+    layer: 'kernel-mode',
+    parentId: 'exec-io',
+    badge: '2 · Minifilters',
+    title: { en: '2. Filter Manager (fltmgr.sys / AV & EDR)', ru: '2. Диспетчер фильтров (fltmgr.sys / Антивирус)' },
+    shortSubtitle: {
+      en: 'Ordered altitude stack where Defender, EDR, backup & Process Monitor inspect file I/O',
+      ru: 'Упорядоченный стек высот, где Defender, EDR, бэкап и Process Monitor проверяют файловые операции'
+    },
+    purpose: {
+      en: 'Lets security, compression, encryption, and monitoring minifilter drivers safely intercept file operations before they hit NTFS.',
+      ru: 'Позволяет минифильтрам антивирусов, шифрования и мониторинга безопасно проверять файловые операции до обращения к NTFS.'
+    },
+    architecturalPosition: {
+      en: 'Step 2 of the Storage stack: sits directly above `ntfs.sys` in Kernel Mode.',
+      ru: 'Шаг 2 стека хранения: находится в режиме ядра непосредственно над `ntfs.sys`.'
+    },
+    components: ['fltmgr.sys', 'WdFilter.sys (Microsoft Defender)', 'Altitude Ordering', 'PROCMON24.sys'],
+    fileLocations: ['C:\\Windows\\System32\\drivers\\fltmgr.sys'],
+    relatedNodeIds: ['io-irp', 'io-ntfs', 'drivers-hal'],
+    practiceCommands: [
+      {
+        id: 'io-fltmgr-drv',
+        title: { en: 'Check Filter Manager & Defender filter drivers', ru: 'Проверить драйверы fltmgr и Defender' },
+        command: 'Get-CimInstance Win32_SystemDriver | Where-Object {$_.Name -match "fltmgr|wdfilter|ntfs|volmgr"} | Select-Object Name, State, StartMode, PathName | Format-Table -AutoSize',
+        shell: 'powershell',
+        explanation: {
+          en: 'Verifies that the core storage filter and filesystem kernel drivers are running.',
+          ru: 'Проверяет статус ключевых драйверов фильтрации и файловой системы в ядре.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'Conflicting antivirus minifilters (e.g. two AV products installed together) severely slow down builds, databases, and file opens.',
+      ru: 'Конфликт двух антивирусных минифильтров резко замедляет открытие файлов, сборки проектов и работу БД.'
+    },
+    enterpriseContext: {
+      en: 'Enterprise exclusion policies for SQL/IIS/build folders exist specifically to reduce `WdFilter.sys` / EDR minifilter overhead.',
+      ru: 'Исключения антивируса для папок БД и сборок нужны именно для снижения нагрузки на минифильтры `fltmgr.sys`.'
+    }
+  },
+  {
+    id: 'io-ntfs',
+    view: 'architecture',
+    layer: 'kernel-mode',
+    parentId: 'exec-io',
+    badge: '3 · File System',
+    title: { en: '3. NTFS Driver (ntfs.sys, MFT & Journal)', ru: '3. Драйвер NTFS (ntfs.sys, MFT и журнал)' },
+    shortSubtitle: {
+      en: 'Master File Table ($MFT), NTFS ACLs, hardlinks (WinSxS), Alternate Data Streams & USN Journal',
+      ru: 'Таблица MFT, права доступа ACL, жёсткие ссылки (WinSxS), потоки ADS и журнал транзакций'
+    },
+    purpose: {
+      en: 'Maps hierarchical paths and security descriptors onto logical volume clusters with crash-safe metadata journaling.',
+      ru: 'Преобразует пути файлов и права доступа ACL в кластеры тома с защитой целостности метаданных через журнал.'
+    },
+    architecturalPosition: {
+      en: 'Step 3 of the Storage stack: translates file operations into logical volume sector offsets.',
+      ru: 'Шаг 3 стека хранения: переводит операции с файлами в смещения секторов логического тома.'
+    },
+    components: ['ntfs.sys', '$MFT (Master File Table)', 'USN Change Journal', 'NTFS ACLs & Reparse Points / Hardlinks'],
+    fileLocations: ['C:\\Windows\\System32\\drivers\\ntfs.sys'],
+    relatedNodeIds: ['io-fltmgr', 'io-volmgr', 'phys-volume', 'fs-winsxs'],
+    practiceCommands: [
+      {
+        id: 'io-ntfs-vols',
+        title: { en: 'Inspect mounted volumes, NTFS health & free space', ru: 'Смонтированные тома, NTFS и свободное место' },
+        command: 'Get-Volume | Where-Object {$_.FileSystem} | Select-Object DriveLetter, FileSystemLabel, FileSystem, HealthStatus, @{N="FreeGB";E={[math]::Round($_.SizeRemaining/1GB,1)}}, @{N="TotalGB";E={[math]::Round($_.Size/1GB,1)}} | Format-Table -AutoSize',
+        shell: 'powershell',
+        explanation: {
+          en: 'Lists every formatted volume (including hidden FAT32 EFI volumes) with health status and capacity.',
+          ru: 'Показывает все отформатированные тома (включая скрытый EFI), их статус здоровья и свободное место.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'A full system volume (<5% free) degrades NTFS performance, breaks Windows Update, and prevents log/temp file writes.',
+      ru: 'Заполнение системного тома свыше 95% замедляет NTFS, ломает Windows Update и мешает записи журналов/кэша.'
+    },
+    enterpriseContext: {
+      en: 'NTFS hardlinks power WinSxS, Junctions/Symlinks power profile compatibility, and NTFS ACLs govern corporate file shares.',
+      ru: 'Жёсткие ссылки NTFS лежат в основе WinSxS, а NTFS ACL управляют доступом на корпоративных файловых серверах.'
+    }
+  },
+  {
+    id: 'io-volmgr',
+    view: 'architecture',
+    layer: 'kernel-mode',
+    parentId: 'exec-io',
+    badge: '4 · Volume Layer',
+    title: { en: '4. Volume Manager & BitLocker (volmgr.sys)', ru: '4. Диспетчер томов и BitLocker (volmgr.sys)' },
+    shortSubtitle: {
+      en: 'Abstracts partitions into Volume GUIDs, handles Shadow Copies (VSS) & BitLocker (fvevol.sys)',
+      ru: 'Объединяет разделы в Volume GUID, обслуживает теневые копии (VSS) и шифрование BitLocker'
+    },
+    purpose: {
+      en: 'Presents logical volumes (`\\\\?\\Volume{GUID}\\`) independently of physical disk layout and transparently integrates volume encryption and snapshots.',
+      ru: 'Представляет логические тома независимо от разметки диска и прозрачно встраивает шифрование BitLocker и теневые копии VSS.'
+    },
+    architecturalPosition: {
+      en: 'Step 4 of the Storage stack: sits between `ntfs.sys` and the physical disk driver (`disk.sys`).',
+      ru: 'Шаг 4 стека хранения: связывает `ntfs.sys` с драйвером физического диска (`disk.sys`).'
+    },
+    components: ['volmgr.sys', 'fvevol.sys (BitLocker)', 'volsnap.sys (Volume Shadow Copy)', 'mountmgr.sys'],
+    fileLocations: ['C:\\Windows\\System32\\drivers\\volmgr.sys', 'C:\\Windows\\System32\\drivers\\volsnap.sys'],
+    relatedNodeIds: ['io-ntfs', 'io-disk', 'phys-volume', 'phys-drive-letter'],
+    practiceCommands: [
+      {
+        id: 'io-vol-guids',
+        title: { en: 'Inspect Volume GUIDs & Mount Points', ru: 'Тома, Volume GUID и точки монтирования' },
+        command: 'Get-CimInstance Win32_Volume | Select-Object DriveLetter, Label, FileSystem, @{N="FreeGB";E={[math]::Round($_.FreeSpace/1GB,1)}}, DeviceID | Format-Table -AutoSize',
+        shell: 'powershell',
+        explanation: {
+          en: 'Shows the underlying Volume GUIDs managed by volmgr.sys and mountmgr.sys.',
+          ru: 'Показывает внутренние Volume GUID, которыми управляют volmgr.sys и mountmgr.sys.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'Backup failures on Windows Server often trace back to VSS writers (`volsnap.sys`) rather than the disk itself.',
+      ru: 'Ошибки резервного копирования на Windows часто связаны с теневыми копиями VSS (`volsnap.sys`), а не с самим диском.'
+    },
+    enterpriseContext: {
+      en: 'BitLocker (`fvevol.sys`) encrypts every sector transparently below NTFS, protecting lost laptops and decommissioned drives.',
+      ru: 'BitLocker (`fvevol.sys`) шифрует секторы прозрачно ниже NTFS, защищая данные на ноутбуках и дисках.'
+    }
+  },
+  {
+    id: 'io-disk',
+    view: 'architecture',
+    layer: 'hardware',
+    parentId: 'exec-io',
+    badge: '5 · Disk & Bus',
+    title: { en: '5. Disk Driver & Storage Controller (NVMe / AHCI)', ru: '5. Драйвер диска и контроллер (NVMe / AHCI)' },
+    shortSubtitle: {
+      en: 'disk.sys + stornvme.sys / storahci.sys talking directly to SSD/HDD hardware & SMART health',
+      ru: 'disk.sys + stornvme.sys / storahci.sys — прямой обмен с SSD/HDD и телеметрия SMART'
+    },
+    purpose: {
+      en: 'Issues raw block read/write commands over PCIe NVMe, SATA AHCI, or SAS/RAID controllers to physical flash or platters.',
+      ru: 'Передаёт блочные команды чтения/записи по шинам PCIe NVMe, SATA AHCI или RAID на физический накопитель.'
+    },
+    architecturalPosition: {
+      en: 'Step 5 of the Storage stack: bottom kernel-to-hardware boundary.',
+      ru: 'Шаг 5 стека хранения: нижняя граница между драйверами ядра и физическим накопителем.'
+    },
+    components: ['disk.sys', 'stornvme.sys (NVMe)', 'storahci.sys (SATA)', 'PhysicalDisk Health / SMART'],
+    fileLocations: ['C:\\Windows\\System32\\drivers\\disk.sys', 'C:\\Windows\\System32\\drivers\\stornvme.sys'],
+    relatedNodeIds: ['io-volmgr', 'phys-disk', 'drivers-hal'],
+    practiceCommands: [
+      {
+        id: 'io-phys-disks',
+        title: { en: 'Inspect Physical Disks, Bus Type & Health', ru: 'Физические диски, шина (NVMe/SATA) и здоровье' },
+        command: 'Get-PhysicalDisk | Select-Object FriendlyName, MediaType, BusType, HealthStatus, OperationalStatus, @{N="SizeGB";E={[math]::Round($_.Size/1GB,1)}} | Format-Table -AutoSize',
+        shell: 'powershell',
+        explanation: {
+          en: 'Queries Windows Storage Management API for real disk media type (SSD/HDD), bus type (NVMe/SATA/USB), and health.',
+          ru: 'Показывает тип накопителя (SSD/HDD), интерфейс (NVMe/SATA/USB), объём и статус здоровья каждого диска.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'Event IDs `7`, `51`, `129`, `153` in System Event Log (`disk` / `stornvme` / `storahci`) are early warnings of failing SSDs/cables.',
+      ru: 'События `7`, `51`, `129`, `153` в журнале System от `disk` / `stornvme` — ранние признаки проблем с SSD или кабелем SATA.'
+    },
+    enterpriseContext: {
+      en: 'Proactively watching `HealthStatus`, `MediaType`, and controller Event IDs prevents sudden data loss on workstations and servers.',
+      ru: 'Регулярный контроль `HealthStatus` и событий контроллера помогает заменить деградирующий диск до потери данных.'
+    }
+  },
+
+  // =========================================================================
+  // LEVEL 3 DEEP-DIVE: REGISTRY HIVES (`parentId: 'exec-cfg'`)
+  // =========================================================================
+  {
+    id: 'reg-roots',
+    view: 'architecture',
+    layer: 'user-mode',
+    parentId: 'exec-cfg',
+    badge: '1 · Logical Roots',
+    title: { en: '1. Logical Root Keys (HKLM / HKCU / HKCR)', ru: '1. Логические корневые ветки (HKLM / HKCU / HKCR)' },
+    shortSubtitle: {
+      en: 'HKLM = machine-wide; HKCU = current user; HKCR = merged view of file associations',
+      ru: 'HKLM — настройки всего ПК; HKCU — текущего пользователя; HKCR — объединённый вид ассоциаций'
+    },
+    purpose: {
+      en: 'Presents a unified hierarchical tree of keys and typed values (`REG_SZ`, `REG_DWORD`, `REG_BINARY`) to apps, services, and admins.',
+      ru: 'Предоставляет единое дерево ключей и типизированных параметров (`REG_SZ`, `REG_DWORD`, `REG_BINARY`) для ОС и программ.'
+    },
+    architecturalPosition: {
+      en: 'Step 1 of the Registry architecture: note that `HKCU` and `HKCR` are symbolic links/views into `HKU\\<SID>` and `HKLM\\SOFTWARE\\Classes`.',
+      ru: 'Шаг 1 архитектуры реестра: `HKCU` — это ссылка на `HKU\\<SID>`, а `HKCR` — объединённое представление `HKLM` и `HKCU` Classes.'
+    },
+    components: ['HKEY_LOCAL_MACHINE (HKLM)', 'HKEY_CURRENT_USER (HKCU)', 'HKEY_USERS (HKU)', 'HKEY_CLASSES_ROOT (HKCR)'],
+    fileLocations: ['regedit.exe', 'PowerShell HKLM:\\ and HKCU:\\ providers'],
+    relatedNodeIds: ['reg-cm', 'reg-user-hive', 'exec-cfg'],
+    networkLinks: [
+      {
+        technology: 'Registry Quick-Jumps',
+        label: { en: 'Open Curated Registry Jumps in Windows Tools', ru: 'Открыть быстрые переходы в реестр' },
+        target: 'windows-tools'
+      }
+    ],
+    practiceCommands: [
+      {
+        id: 'reg-os-version',
+        title: { en: 'Read OS Edition & Build from HKLM\\SOFTWARE', ru: 'Версия и сборка Windows в HKLM\\SOFTWARE' },
+        command: 'Get-ItemProperty "HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion" | Select-Object ProductName, EditionID, DisplayVersion, CurrentBuild, UBR',
+        shell: 'powershell',
+        explanation: {
+          en: 'Safely reads Windows edition, feature release, and patch revision (UBR) from the Registry.',
+          ru: 'Безопасно считывает редакцию, версию и номер патча (UBR) Windows из реестра.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'Always check whether a setting is read from `HKLM` (all users) or `HKCU` (only your account) — and remember `Policies` overrides user preferences.',
+      ru: 'Всегда проверяйте, читается параметр из `HKLM` (весь ПК) или `HKCU` (только ваш профиль), и не перекрыт ли он веткой `Policies`.'
+    },
+    enterpriseContext: {
+      en: 'Every Windows admin uses `HKLM:\\` and `HKCU:\\` in PowerShell scripts for fast read-only compliance auditing.',
+      ru: 'Системные администраторы используют `HKLM:\\` и `HKCU:\\` в PowerShell для быстрого аудита настроек станций.'
+    }
+  },
+  {
+    id: 'reg-cm',
+    view: 'architecture',
+    layer: 'kernel-mode',
+    parentId: 'exec-cfg',
+    badge: '2 · Kernel Engine',
+    title: { en: '2. Configuration Manager (Kernel)', ru: '2. Диспетчер конфигурации ядра' },
+    shortSubtitle: {
+      en: 'Mounts binary hive files into memory, enforces Registry ACLs & writes transaction logs (.LOG1/.LOG2)',
+      ru: 'Монтирует файлы кустов в память, проверяет права ACL и ведёт транзакционные логи (.LOG1/.LOG2)'
+    },
+    purpose: {
+      en: 'Maps on-disk binary hive files into the live Registry namespace, caches lookups in paged pool, and protects writes against power-loss corruption.',
+      ru: 'Монтирует бинарные файлы кустов в единое дерево реестра, кэширует чтение и защищает запись от сбоя питания транзакциями.'
+    },
+    architecturalPosition: {
+      en: 'Step 2 of the Registry architecture: core component of `ntoskrnl.exe` backed by `Control\\hivelist`.',
+      ru: 'Шаг 2 архитектуры реестра: встроенный компонент `ntoskrnl.exe`, ведущий таблицу смонтированных кустов `Control\\hivelist`.'
+    },
+    components: ['Configuration Manager', 'Control\\hivelist', 'Transaction Logs (.LOG1 / .LOG2)', 'Volatile keys (HKLM\\HARDWARE)'],
+    fileLocations: ['HKLM\\SYSTEM\\CurrentControlSet\\Control\\hivelist'],
+    relatedNodeIds: ['reg-roots', 'reg-sys-hives', 'reg-user-hive'],
+    practiceCommands: [
+      {
+        id: 'reg-hivelist',
+        title: { en: 'Inspect live Kernel Registry Hivelist', ru: 'Таблица смонтированных кустов реестра (hivelist)' },
+        command: '(Get-ItemProperty "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\hivelist").PSObject.Properties | Where-Object {$_.Name -like "\\REGISTRY*"} | Select-Object Name, Value | Format-Table -AutoSize',
+        shell: 'powershell',
+        explanation: {
+          en: 'Reveals the exact mapping between every mounted kernel registry path and its physical hive file on disk.',
+          ru: 'Показывает точное соответствие между каждой смонтированной веткой реестра и её физическим файлом на диске.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: '`HKLM\\HARDWARE` is volatile (rebuilt fresh in RAM on every boot) — that is why it has no file in `System32\\config`.',
+      ru: 'Ветка `HKLM\\HARDWARE` энергозависима и строится в RAM заново при каждой загрузке — у неё нет файла на диске.'
+    },
+    enterpriseContext: {
+      en: 'Because Configuration Manager locks live hive files exclusively, you cannot copy `SYSTEM` or `SAM` with normal Explorer copy.',
+      ru: 'Поскольку ядро эксклюзивно блокирует открытые кусты, файлы `SYSTEM` и `SAM` нельзя просто скопировать в работающей ОС.'
+    }
+  },
+  {
+    id: 'reg-sys-hives',
+    view: 'architecture',
+    layer: 'kernel-mode',
+    parentId: 'exec-cfg',
+    badge: '3 · System Hives',
+    title: { en: '3. System Hives (System32\\config)', ru: '3. Системные кусты (System32\\config)' },
+    shortSubtitle: {
+      en: 'SYSTEM (drivers/services/TCP-IP), SOFTWARE (OS/apps), SAM (local accounts), SECURITY (LSA)',
+      ru: 'SYSTEM (службы/драйверы/сеть), SOFTWARE (ОС/ПО), SAM (локальные учётные записи), SECURITY'
+    },
+    purpose: {
+      en: 'Stores the persistent binary files that hold machine-wide hardware, service, network, installed software, and local security databases.',
+      ru: 'Хранит бинарные файлы с конфигурацией оборудования, служб, сети, установленных программ и локальной базы учётных записей.'
+    },
+    architecturalPosition: {
+      en: 'Step 3 of the Registry architecture: physical files inside `C:\\Windows\\System32\\config`.',
+      ru: 'Шаг 3 архитектуры реестра: физические файлы внутри `C:\\Windows\\System32\\config`.'
+    },
+    components: ['SYSTEM (HKLM\\SYSTEM)', 'SOFTWARE (HKLM\\SOFTWARE)', 'SAM (HKLM\\SAM)', 'SECURITY (HKLM\\SECURITY)'],
+    fileLocations: ['C:\\Windows\\System32\\config\\SYSTEM', 'C:\\Windows\\System32\\config\\SOFTWARE', 'C:\\Windows\\System32\\config\\SAM'],
+    relatedNodeIds: ['reg-cm', 'fs-config', 'svc-registry'],
+    practiceCommands: [
+      {
+        id: 'reg-ccs-select',
+        title: { en: 'Check active ControlSet (Current vs LastKnownGood)', ru: 'Активный ControlSet (Current / LastKnownGood)' },
+        command: 'Get-ItemProperty "HKLM:\\SYSTEM\\Select" | Select-Object Current, Default, Failed, LastKnownGood',
+        shell: 'powershell',
+        explanation: {
+          en: 'Shows which numbered ControlSet (e.g. ControlSet001) backs `CurrentControlSet` right now.',
+          ru: 'Показывает, какой именно `ControlSet00x` сейчас подключён как `CurrentControlSet`.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: '`SYSTEM` is loaded by `winload.efi` BEFORE the kernel starts — a corrupt `SYSTEM` hive causes immediate boot failure.',
+      ru: 'Куст `SYSTEM` загружается ещё `winload.efi` до старта ядра — его повреждение сразу останавливает загрузку Windows.'
+    },
+    enterpriseContext: {
+      en: 'SAM and SECURITY hives are protected even from local Administrators (readable only by SYSTEM) to guard password hashes.',
+      ru: 'Кусты SAM и SECURITY защищены даже от локального администратора (доступ только у SYSTEM) для защиты хэшей паролей.'
+    }
+  },
+  {
+    id: 'reg-user-hive',
+    view: 'architecture',
+    layer: 'user-mode',
+    parentId: 'exec-cfg',
+    badge: '4 · User Hive',
+    title: { en: '4. User Profile Hive (NTUSER.DAT)', ru: '4. Пользовательский куст (NTUSER.DAT)' },
+    shortSubtitle: {
+      en: 'Per-user HKCU settings stored in C:\\Users\\<User>\\NTUSER.DAT & UsrClass.dat',
+      ru: 'Личные настройки HKCU в C:\\Users\\<User>\\NTUSER.DAT и AppData\\Local\\...\\UsrClass.dat'
+    },
+    purpose: {
+      en: 'Keeps every user’s desktop preferences, environment variables, mapped drives, and per-user app settings isolated from other accounts.',
+      ru: 'Изолирует настройки рабочего стола, переменные среды, сетевые диски и параметры программ каждого пользователя.'
+    },
+    architecturalPosition: {
+      en: 'Step 4 of the Registry architecture: mounted automatically when a user logs on and unloaded on sign-out.',
+      ru: 'Шаг 4 архитектуры реестра: автоматически монтируется при входе пользователя и выгружается при выходе.'
+    },
+    components: ['NTUSER.DAT (HKCU)', 'UsrClass.dat (HKCU\\Software\\Classes)', 'ProfileList (HKLM\\...\\ProfileList)'],
+    fileLocations: ['C:\\Users\\<User>\\NTUSER.DAT', 'C:\\Users\\<User>\\AppData\\Local\\Microsoft\\Windows\\UsrClass.dat'],
+    relatedNodeIds: ['reg-cm', 'reg-roots', 'fs-users'],
+    practiceCommands: [
+      {
+        id: 'reg-ntuser-info',
+        title: { en: 'Inspect current user NTUSER.DAT size & timestamp', ru: 'Размер и дата изменения NTUSER.DAT' },
+        command: 'Get-Item -Force "$env:USERPROFILE\\NTUSER.DAT" | Select-Object FullName, @{N="MB";E={[math]::Round($_.Length/1MB,2)}}, LastWriteTime',
+        shell: 'powershell',
+        explanation: {
+          en: 'Checks the real on-disk size and last write time of your personal HKCU Registry hive.',
+          ru: 'Показывает реальный размер на диске и время последнего обновления вашего куста реестра HKCU.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'The classic "You have been signed in with a temporary profile" error happens when Windows cannot mount `NTUSER.DAT` or `ProfileList` has a `.bak` entry.',
+      ru: 'Классическая ошибка «Вход с временным профилем» возникает при сбое монтирования `NTUSER.DAT` или наличии `.bak` в `ProfileList`.'
+    },
+    enterpriseContext: {
+      en: 'In domain/VDI environments, keeping `NTUSER.DAT` clean prevents slow user logons.',
+      ru: 'В корпоративных сетях и VDI чистота `NTUSER.DAT` напрямую влияет на скорость входа пользователя в систему.'
+    }
+  },
+  {
+    id: 'reg-policies',
+    view: 'architecture',
+    layer: 'user-mode',
+    parentId: 'exec-cfg',
+    badge: '5 · GPO & Tools',
+    title: { en: '5. Policies (GPO / MDM) & Diagnostics', ru: '5. Политики (GPO / MDM) и диагностика' },
+    shortSubtitle: {
+      en: 'Policies subtrees override user settings; inspect safely via PowerShell or Regedit quick-jumps',
+      ru: 'Ветки Policies перекрывают пользовательские настройки; безопасный просмотр через PowerShell и Regedit'
+    },
+    purpose: {
+      en: 'Centralizes administrative enforcement (Group Policy / Intune MDM) inside dedicated `Policies` branches that regular users cannot modify.',
+      ru: 'Хранит корпоративные ограничения (GPO / MDM) в защищённых ветках `Policies`, которые обычный пользователь не может изменить.'
+    },
+    architecturalPosition: {
+      en: 'Step 5 of the Registry architecture: administrative overlay evaluated with higher priority than standard app keys.',
+      ru: 'Шаг 5 архитектуры реестра: административный слой, имеющий приоритет над обычными настройками программ.'
+    },
+    components: ['HKLM\\SOFTWARE\\Policies', 'HKCU\\Software\\Policies', 'regedit.exe', 'gpresult /r'],
+    fileLocations: ['HKLM\\SOFTWARE\\Policies\\Microsoft', 'HKCU\\Software\\Policies\\Microsoft'],
+    relatedNodeIds: ['reg-roots', 'reg-sys-hives', 'fw-mgmt'],
+    networkLinks: [
+      {
+        technology: 'Regedit Quick-Jumps',
+        label: { en: 'Open Windows Tools Registry Hub', ru: 'Открыть хаб реестра в Windows Tools' },
+        target: 'windows-tools'
+      }
+    ],
+    practiceCommands: [
+      {
+        id: 'reg-uac-policy',
+        title: { en: 'Read UAC & System Policy flags (read-only)', ru: 'Проверить флаги UAC и политик (read-only)' },
+        command: 'Get-ItemProperty "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System" | Select-Object EnableLUA, ConsentPromptBehaviorAdmin, PromptOnSecureDesktop',
+        shell: 'powershell',
+        explanation: {
+          en: 'Inspects the exact Registry policy values that govern Windows UAC behavior.',
+          ru: 'Показывает точные параметры реестра, управляющие поведением UAC в Windows.'
+        }
+      }
+    ],
+    troubleshooting: {
+      en: 'When a Windows setting shows "Some settings are managed by your organization", the cause is almost always a key under `...\\Policies\\`.',
+      ru: 'Надпись «Некоторыми параметрами управляет ваша организация» почти всегда вызвана ключом внутри ветки `...\\Policies\\`.'
+    },
+    enterpriseContext: {
+      en: 'Understanding `Policies` keys lets you diagnose GPO/Intune conflicts in seconds without guessing.',
+      ru: 'Знание веток `Policies` позволяет за секунды находить конфликты групповых политик GPO и Intune.'
     }
   },
 
