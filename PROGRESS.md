@@ -5,10 +5,10 @@
 | Field | Value |
 | --- | --- |
 | Project | `Mentorium` (`Mentorium — Intelligent IT Learning Studio`, previously `SiNETx Mentor`) |
-| Active milestone | `v1.9.0` — 10 Deep-Dive Windows Subsystems (`Firewall`, `Boot`, `Services`, `Networking`, `Memory`, `Storage & NTFS`, `Registry`, `Security/LSASS`, `EventLog/ETW`, `Windows Update/WinSxS`) with Read-Only Live Checks & Soft Tinted UI |
-| Last verified milestone | `v1.9.0` local release verified (`typecheck` 0 errors, `34/34` targeted Vitest incl. all 10 real Windows Live Checks, `verify:bundles` PASSED, stamped `Mentorium.exe` `180.23 MB` + `Mentorium-Setup-1.9.0-x64.exe` `89.80 MB` & `Mentorium-Portable-1.9.0-x64.exe` `89.45 MB`) |
-| Overall status | `v1.9.0` packaged & verified — ready for owner manual commit and installation test |
-| Next concrete action | Owner interactive test of `Mentorium-Setup-1.9.0-x64.exe` / `Mentorium-Portable-1.9.0-x64.exe` and manual `git commit` |
+| Active milestone | `Stage H2` — `Learning Track` SQLite Personal Notes (`learning_track_notes`), Knowledge Hub Export & Interactive `AI Mentor` Incident Simulation |
+| Last verified milestone | `Stage H2` local build verified (`typecheck` 0 errors, `21/21` targeted Vitest incl. `learningTrack.test.ts` SQLite round-trip + `database` + `ipcContract` + `securityAudit` + `i18n`, `verify:bundles` PASSED, real Electron Stage H2 IPC & UI note reload verified) |
+| Overall status | `Stage H2` complete — ready for owner manual `git commit`, then optional `v2.0.0` release packaging (`npm.cmd run dist`) |
+| Next concrete action | Owner interactive test (`npm.cmd start`) & manual `git commit`, then optional `v2.0.0` version bump & Windows NSIS/Portable build |
 
 ## Completed Releases
 

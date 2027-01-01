@@ -573,6 +573,17 @@ const api: BavaApi = {
       return Promise.reject(new Error('Invalid subsystem live check kind.'));
     }
     return ipcRenderer.invoke(IPC_CHANNELS.winExplorerLiveCheck, kind);
+  },
+  listLearningTrackStates: () => ipcRenderer.invoke(IPC_CHANNELS.learningTrackStateList),
+  saveLearningTrackState: (input) => {
+    if (!input || typeof input !== 'object' || typeof input.topicId !== 'string' || !input.topicId.trim()) {
+      return Promise.reject(new Error('Valid topicId is required.'));
+    }
+    return ipcRenderer.invoke(IPC_CHANNELS.learningTrackStateSave, {
+      topicId: input.topicId.trim().slice(0, 80),
+      noteText: typeof input.noteText === 'string' ? input.noteText.slice(0, 8000) : undefined,
+      explored: typeof input.explored === 'boolean' ? input.explored : undefined
+    });
   }
 };
 

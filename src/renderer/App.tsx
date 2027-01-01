@@ -16,6 +16,7 @@ import DashboardOutlinedIcon from '@mui/icons-material/DashboardOutlined';
 import ExploreOutlinedIcon from '@mui/icons-material/ExploreOutlined';
 import HubOutlinedIcon from '@mui/icons-material/HubOutlined';
 import LanOutlinedIcon from '@mui/icons-material/LanOutlined';
+import SchoolOutlinedIcon from '@mui/icons-material/SchoolOutlined';
 import RadarOutlinedIcon from '@mui/icons-material/RadarOutlined';
 import TravelExploreOutlinedIcon from '@mui/icons-material/TravelExploreOutlined';
 import CompareArrowsOutlinedIcon from '@mui/icons-material/CompareArrowsOutlined';
@@ -56,6 +57,10 @@ const WindowsExplorerView = lazy(() =>
 
 const NetworkExplorerView = lazy(() =>
   import('../modules/network-explorer').then((m) => ({ default: m.NetworkExplorerView }))
+);
+
+const LearningTrackView = lazy(() =>
+  import('../modules/learning-track').then((m) => ({ default: m.LearningTrackView }))
 );
 
 const KnowledgeHubView = lazy(() =>
@@ -128,6 +133,7 @@ import type {
 
 type PageId =
   | 'studio-home'
+  | 'learning-track'
   | 'windows-explorer'
   | 'network-explorer'
   | 'network-live'
@@ -200,6 +206,11 @@ function AppContent() {
             icon: <ExploreOutlinedIcon />
           },
           {
+            id: 'learning-track',
+            label: t('nav.learningTrack'),
+            icon: <SchoolOutlinedIcon />
+          },
+          {
             id: 'windows-explorer',
             label: t('nav.windowsExplorer'),
             icon: <AccountTreeOutlinedIcon />
@@ -266,6 +277,9 @@ function AppContent() {
     undefined
   );
   const [networkExplorerContext, setNetworkExplorerContext] = useState<AiMentorContext | undefined>(
+    undefined
+  );
+  const [learningTrackContext, setLearningTrackContext] = useState<AiMentorContext | undefined>(
     undefined
   );
   const [windowsFocusNodeId, setWindowsFocusNodeId] = useState<string | null>(null);
@@ -1203,6 +1217,7 @@ function AppContent() {
         sidebarCollapseLabel={t('nav.collapseSidebar')}
         statusBar={statusBarContent}
         fullHeight={
+          activePage === 'learning-track' ||
           activePage === 'windows-explorer' ||
           activePage === 'network-explorer' ||
           (activePage === 'traffic-lab' && trafficLabTab === 'packets') ||
@@ -1234,6 +1249,7 @@ function AppContent() {
                 captureEnv={captureEnv}
                 onOpenWindowsExplorer={() => setActivePage('windows-explorer')}
                 onOpenNetworkExplorer={() => setActivePage('network-explorer')}
+                onOpenLearningTrack={() => setActivePage('learning-track')}
                 onOpenNetworkLive={(tab = 'overview') => {
                   setNetworkLiveTab(tab);
                   setActivePage('network-live');
@@ -1257,6 +1273,27 @@ function AppContent() {
                   setPendingMentorPrompt({ id: `home-${Date.now()}`, text })
                 }
                 onContinueSession={(session) => setRestoreMentorSession(session)}
+              />
+            ) : activePage === 'learning-track' ? (
+              <LearningTrackView
+                resolvedTheme={resolvedTheme}
+                onJumpToWindowsNode={(winId) => {
+                  setWindowsFocusNodeId(winId);
+                  setActivePage('windows-explorer');
+                }}
+                onJumpToNetworkNode={(netId) => {
+                  setNetworkFocusNodeId(netId);
+                  setActivePage('network-explorer');
+                }}
+                onOpenLiveLab={handleOpenLiveLabTarget}
+                onOpenInConsole={(payload) => {
+                  setConsolePrefill(payload);
+                  setActivePage('powershell-console');
+                }}
+                onAskMentor={(text) =>
+                  setPendingMentorPrompt({ id: `track-${Date.now()}`, text })
+                }
+                onContextChange={setLearningTrackContext}
               />
             ) : activePage === 'windows-explorer' ? (
               <WindowsExplorerView
@@ -1503,7 +1540,9 @@ function AppContent() {
             ? windowsExplorerContext
             : activePage === 'network-explorer'
               ? networkExplorerContext
-              : undefined
+              : activePage === 'learning-track'
+                ? learningTrackContext
+                : undefined
         }
         resolvedTheme={resolvedTheme}
         sidebarCollapsed={sidebarCollapsed}

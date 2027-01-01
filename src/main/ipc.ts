@@ -1467,6 +1467,25 @@ export function registerIpcHandlers(getWindow: () => BrowserWindow | null): void
     return runSubsystemLiveCheck(kind);
   });
 
+  // Stage H2: Learning Track SQLite personal notes & voluntary explored state
+  ipcMain.handle(IPC_CHANNELS.learningTrackStateList, async () =>
+    db().listLearningTrackStates()
+  );
+  ipcMain.handle(IPC_CHANNELS.learningTrackStateSave, async (_event, rawInput: unknown) => {
+    if (!rawInput || typeof rawInput !== 'object') {
+      throw new Error('Invalid learning track state payload.');
+    }
+    const input = rawInput as { topicId?: string; noteText?: string; explored?: boolean };
+    if (typeof input.topicId !== 'string' || !input.topicId.trim()) {
+      throw new Error('Valid topicId is required.');
+    }
+    return db().saveLearningTrackState({
+      topicId: input.topicId.trim(),
+      noteText: typeof input.noteText === 'string' ? input.noteText : undefined,
+      explored: typeof input.explored === 'boolean' ? input.explored : undefined
+    });
+  });
+
   // v1.5.0–v1.7.1: AI Mentor Provider, Loupe Capture, Wiki & Chat History (extracted module)
   registerAiMentorIpcHandlers({ db, getWindow, appendLog, writeTextFile });
 }

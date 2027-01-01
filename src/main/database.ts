@@ -33,6 +33,10 @@ import type {
 } from '../shared/consoleTypes';
 import { sanitizeConsoleShell } from '../shared/consoleUtils';
 import type {
+  LearningTopicUserState,
+  SaveLearningTopicStateInput
+} from '../shared/learningTrackTypes';
+import type {
   CustomWindowsToolRecord,
   UpsertCustomWindowsToolInput
 } from '../shared/windowsToolsTypes';
@@ -181,6 +185,13 @@ export class AppDatabase {
 
     this.db.run(
       'CREATE TABLE IF NOT EXISTS diagnostic_test (id INTEGER PRIMARY KEY, token TEXT)'
+    );
+    this.db.run(
+      'CREATE TABLE IF NOT EXISTS learning_track_notes (' +
+        'topic_id TEXT PRIMARY KEY, ' +
+        "note_text TEXT NOT NULL DEFAULT '', " +
+        'explored INTEGER NOT NULL DEFAULT 0, ' +
+        'updated_at TEXT NOT NULL)'
     );
     this.db.run(
       'CREATE TABLE IF NOT EXISTS window_state (' +
@@ -1990,6 +2001,51 @@ export class AppDatabase {
     this.db.run('DELETE FROM mentor_chat_sessions WHERE id = ?', [id]);
     this.flush();
     return true;
+  }
+
+  // --- Stage H2: Learning Track Personal Notes & Voluntary Progress ---
+
+  listLearningTrackStates(): LearningTopicUserState[] {
+    const result = this.db.exec(
+      'SELECT topic_id, note_text, explored, updated_at FROM learning_track_notes ORDER BY updated_at DESC'
+    );
+    if (!result.length) return [];
+    return result[0].values.map((row) => ({
+      topicId: String(row[0] ?? ''),
+      noteText: String(row[1] ?? ''),
+      explored: Number(row[2] ?? 0) === 1,
+      updatedAt: String(row[3] ?? '')
+    }));
+  }
+
+  saveLearningTrackState(input: SaveLearningTopicStateInput): LearningTopicUserState {
+    const topicId = (input.topicId ?? '').trim().slice(0, 80);
+    if (!topicId) {
+      throw new Error('Learning topic ID is required.');
+    }
+    const existingRes = this.db.exec(
+      'SELECT note_text, explored FROM learning_track_notes WHERE topic_id = ?',
+      [topicId]
+    );
+    const prevNote = existingRes.length && existingRes[0].values.length
+      ? String(existingRes[0].values[0][0] ?? '')
+      : '';
+    const prevExplored = existingRes.length && existingRes[0].values.length
+      ? Number(existingRes[0].values[0][1] ?? 0) === 1
+      : false;
+
+    const noteText =
+      typeof input.noteText === 'string' ? input.noteText.slice(0, 8000) : prevNote;
+    const explored = typeof input.explored === 'boolean' ? input.explored : prevExplored;
+    const now = new Date().toISOString();
+
+    this.db.run(
+      'INSERT INTO learning_track_notes (topic_id, note_text, explored, updated_at) VALUES (?, ?, ?, ?) ' +
+        'ON CONFLICT(topic_id) DO UPDATE SET note_text=excluded.note_text, explored=excluded.explored, updated_at=excluded.updated_at',
+      [topicId, noteText, explored ? 1 : 0, now]
+    );
+    this.flush();
+    return { topicId, noteText, explored, updatedAt: now };
   }
 
   close(): void {

@@ -20,6 +20,7 @@ import HistoryOutlinedIcon from '@mui/icons-material/HistoryOutlined';
 import HubOutlinedIcon from '@mui/icons-material/HubOutlined';
 import LanOutlinedIcon from '@mui/icons-material/LanOutlined';
 import RadarOutlinedIcon from '@mui/icons-material/RadarOutlined';
+import SchoolOutlinedIcon from '@mui/icons-material/SchoolOutlined';
 import SecurityOutlinedIcon from '@mui/icons-material/SecurityOutlined';
 import TerminalOutlinedIcon from '@mui/icons-material/TerminalOutlined';
 import { useI18n } from '../../renderer/i18n';
@@ -37,6 +38,7 @@ export interface StudioHomeViewProps {
   captureEnv: CaptureEnvironmentStatus | null;
   onOpenWindowsExplorer: () => void;
   onOpenNetworkExplorer: () => void;
+  onOpenLearningTrack: () => void;
   onOpenNetworkLive: (tab?: 'overview' | 'connections' | 'wireless' | 'diagnostics') => void;
   onOpenTrafficLab: (tab?: 'packets' | 'http') => void;
   onOpenLanSecurity: (tab?: 'scanner' | 'topology' | 'security') => void;
@@ -53,6 +55,7 @@ export function StudioHomeView({
   captureEnv,
   onOpenWindowsExplorer,
   onOpenNetworkExplorer,
+  onOpenLearningTrack,
   onOpenNetworkLive,
   onOpenTrafficLab,
   onOpenLanSecurity,
@@ -166,6 +169,16 @@ export function StudioHomeView({
             <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
               <Button
                 variant="contained"
+                size="small"
+                startIcon={<SchoolOutlinedIcon fontSize="small" />}
+                onClick={onOpenLearningTrack}
+                sx={{ textTransform: 'none', fontWeight: 600 }}
+              >
+                {t('nav.learningTrack')}
+              </Button>
+              <Button
+                variant="outlined"
+                color="secondary"
                 size="small"
                 startIcon={<AutoAwesomeOutlinedIcon fontSize="small" />}
                 onClick={() => onAskMentorPrompt(windowsIntroPrompt)}

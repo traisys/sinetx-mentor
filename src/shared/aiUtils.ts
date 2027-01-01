@@ -69,6 +69,7 @@ const PAGE_LABELS: Record<string, { en: string; ru: string }> = {
   wireless: { en: 'Wireless Analyzer (Wi-Fi)', ru: 'Анализатор Wi-Fi' },
   topology: { en: 'Network Topology Map', ru: 'Топология сети' },
   'studio-home': { en: 'Studio Home', ru: 'Главная студия Mentorium' },
+  'learning-track': { en: 'Interactive Learning Track (Windows + Networking)', ru: 'Интерактивный учебный трек (Windows + Сети)' },
   'windows-explorer': { en: 'Windows Architecture Explorer', ru: 'Исследователь архитектуры Windows' },
   'network-explorer': { en: 'Network Explorer', ru: 'Исследователь сетевых технологий' },
   'network-live:overview': { en: 'Network Live — Overview', ru: 'Сеть Live — Обзор' },

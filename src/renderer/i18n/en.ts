@@ -5,6 +5,7 @@ export const EN_TRANSLATIONS = {
   'nav.group.explore': 'EXPLORE',
   'nav.group.liveLab': 'LIVE LAB',
   'nav.studioHome': 'Studio Home',
+  'nav.learningTrack': 'Learning Track',
   'nav.windowsExplorer': 'Windows Explorer',
   'nav.networkExplorer': 'Network Explorer',
   'nav.networkLive': 'Network Live',
@@ -210,6 +211,33 @@ export const EN_TRANSLATIONS = {
   'netExplorer.section.windowsBridge': 'Open in Windows Architecture Explorer',
   'netExplorer.section.relatedProtocols': 'Related Protocols & Steps',
   'netExplorer.section.liveLab': 'Inspect Live in Mentorium Lab',
+
+  // Interactive Learning Track
+  'learningTrack.title': 'Interactive Learning Track',
+  'learningTrack.subtitle':
+    'Unified 5-level Windows Internals & Networking path — click any term to open it in AI Mentor or jump straight into live maps and labs.',
+  'learningTrack.exploredCounter': 'Explored: {done} / {total}',
+  'learningTrack.searchPlaceholder': 'Search topics or terms (WFP, Kerberos, ARP...)',
+  'learningTrack.filterAll': 'All Levels',
+  'learningTrack.emptySearch': 'No topics match your filter. Try clearing the search box.',
+  'learningTrack.explored': 'Explored',
+  'learningTrack.markExplored': 'Mark explored',
+  'learningTrack.discussTopic': 'Discuss with AI Mentor',
+  'learningTrack.section.clickableTerms': 'Click Any Term → Open in AI Mentor',
+  'learningTrack.section.clickableTermsHint':
+    'Click a chip below or type your own term/question to launch a focused explanation directly in AI Mentor chat.',
+  'learningTrack.quickAskPlaceholder': 'Type any term or question on this topic (e.g. NLA, BFE, MTU) and press Enter...',
+  'learningTrack.quickAskButton': 'Ask Mentor',
+  'learningTrack.section.openInMentorium': 'Explore Inside Mentorium',
+  'learningTrack.section.miniPractice': 'Mini-Practice on This PC (Read-Only)',
+  'learningTrack.simulateIncident': 'Simulate Incident',
+  'learningTrack.section.personalNotes': 'Personal Engineering Notes (Saved in SQLite)',
+  'learningTrack.notes.placeholder':
+    'Record your own findings, lab IPs, command outputs, or takeaways for this topic...',
+  'learningTrack.notes.save': 'Save Note',
+  'learningTrack.notes.saved': 'Personal note saved to local SQLite database.',
+  'learningTrack.notes.saveToWiki': 'Save to Knowledge Hub',
+  'learningTrack.notes.savedToWiki': 'Saved to Knowledge Hub → Wiki & Notes.',
 
   // Status bar
   'status.capture.idle': 'Capture: Idle',

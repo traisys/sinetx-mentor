@@ -7,6 +7,7 @@ export const RU_TRANSLATIONS: TranslationDictionary = {
   'nav.group.explore': 'ИССЛЕДОВАНИЕ',
   'nav.group.liveLab': 'ЛАБОРАТОРИЯ',
   'nav.studioHome': 'Главная студия',
+  'nav.learningTrack': 'Учебный трек',
   'nav.windowsExplorer': 'Архитектура Windows',
   'nav.networkExplorer': 'Карта сетей',
   'nav.networkLive': 'Сеть Live',
@@ -212,6 +213,33 @@ export const RU_TRANSLATIONS: TranslationDictionary = {
   'netExplorer.section.windowsBridge': 'Открыть в Архитектуре Windows',
   'netExplorer.section.relatedProtocols': 'Связанные протоколы и шаги',
   'netExplorer.section.liveLab': 'Проверить в живой лаборатории',
+
+  // Interactive Learning Track
+  'learningTrack.title': 'Интерактивный учебный трек',
+  'learningTrack.subtitle':
+    'Единая 5-уровневая программа по Windows и сетям — кликайте по терминам для мгновенного разбора в AI Mentor и переходите прямо к схемам и лабораториям.',
+  'learningTrack.exploredCounter': 'Разобрано: {done} / {total}',
+  'learningTrack.searchPlaceholder': 'Поиск тем и терминов (WFP, Kerberos, ARP...)',
+  'learningTrack.filterAll': 'Все уровни',
+  'learningTrack.emptySearch': 'По вашему запросу тем не найдено. Попробуйте очистить поиск.',
+  'learningTrack.explored': 'Разобрано',
+  'learningTrack.markExplored': 'Отметить как разобранное',
+  'learningTrack.discussTopic': 'Разобрать с AI-ментором',
+  'learningTrack.section.clickableTerms': 'Кликни по термину → Открыть в AI Mentor',
+  'learningTrack.section.clickableTermsHint':
+    'Нажмите на любой чип ниже или введите свой термин/вопрос, чтобы сразу открыть разбор в чате AI-ментора.',
+  'learningTrack.quickAskPlaceholder': 'Введите любой термин или вопрос по теме (напр. NLA, BFE, MTU) и нажмите Enter...',
+  'learningTrack.quickAskButton': 'Спросить',
+  'learningTrack.section.openInMentorium': 'Открыть прямо в Mentorium',
+  'learningTrack.section.miniPractice': 'Мини-практика на этом ПК (Read-Only)',
+  'learningTrack.simulateIncident': 'Симуляция инцидента',
+  'learningTrack.section.personalNotes': 'Личные заметки по теме (сохраняются в SQLite)',
+  'learningTrack.notes.placeholder':
+    'Запишите свои наблюдения, выводы, IP-адреса лаборатории или заметки по этой теме...',
+  'learningTrack.notes.save': 'Сохранить',
+  'learningTrack.notes.saved': 'Заметка сохранена в локальную базу SQLite.',
+  'learningTrack.notes.saveToWiki': 'В Центр знаний',
+  'learningTrack.notes.savedToWiki': 'Сохранено в «Центр знаний → Вики и заметки».',
 
   // Status bar
   'status.capture.idle': 'Захват: Ожидание',

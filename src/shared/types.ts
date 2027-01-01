@@ -65,6 +65,10 @@ import type {
   SubsystemLiveCheckSnapshot
 } from './windowsArchitectureTypes';
 import type {
+  LearningTopicUserState,
+  SaveLearningTopicStateInput
+} from './learningTrackTypes';
+import type {
   AiChatRequest,
   AiChatResponse,
   AiMentorSettingsView,
@@ -313,6 +317,8 @@ export interface BavaApi {
   exportMentorDataset: (format: MentorDatasetExportFormat) => Promise<ActionResult>;
   runFirewallLiveCheck: () => Promise<FirewallLiveCheckSnapshot>;
   runSubsystemLiveCheck: (kind: SubsystemLiveCheckKind) => Promise<SubsystemLiveCheckSnapshot>;
+  listLearningTrackStates: () => Promise<LearningTopicUserState[]>;
+  saveLearningTrackState: (input: SaveLearningTopicStateInput) => Promise<LearningTopicUserState>;
   onCapturePackets: (listener: (event: CapturePacketBatchEvent) => void) => UnsubscribeFn;
   onCaptureState: (listener: (status: CaptureStatusSnapshot) => void) => UnsubscribeFn;
   onPingEvent: (listener: (event: PingStreamEvent) => void) => UnsubscribeFn;
